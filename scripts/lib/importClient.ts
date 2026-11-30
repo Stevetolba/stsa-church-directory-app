@@ -1,6 +1,6 @@
 // Shared POST/report logic for scripts/sync-subsplash-attendance.ts (the
-// manual CSV importer — see ADR-0021 for why full automation of the
-// Subsplash dashboard was tried and abandoned).
+// manual CSV importer) and scripts/weekly-attendance-sync.ts (the scheduled
+// one). See ADR-0021.
 
 import type { AttendanceImportOccurrence } from "../../lib/validation/attendance";
 import type { ParsedRowIssue } from "../../lib/subsplashExportCsv";
