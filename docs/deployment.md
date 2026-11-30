@@ -54,6 +54,51 @@ returns `UntrustedHost` (see `.env.example`).
    (disabled in dev by design). Confirm "Add to Home Screen" is offered and the
    offline fallback (`/offline`) shows when disconnected.
 
+## Weekly attendance sync (one staff Mac)
+
+Runs Mondays at 12:00 and imports last Sunday's check-ins for the 3 tracked
+series. Background: ADR-0021, "Live-browser automation".
+
+### Setup
+
+1. In the repo, with Node 24: `npm install`.
+2. `./scripts/install-attendance-sync.sh` installs both LaunchAgents and opens
+   the attendance Chrome.
+3. Edit `~/Library/Application Support/stsa-attendance-sync/env` and set
+   `APP_BASE_URL` (the production URL) and `ATTENDANCE_IMPORT_TOKEN` (the same
+   value as in Vercel).
+4. Sign in to `dashboard.subsplash.com` in the attendance Chrome window. Leave
+   it open (minimized is fine) and don't use it for anything else: while it
+   runs, any program on the Mac can drive it.
+5. Check with `npm run sync:weekly -- --dry-run`.
+
+The job runs whatever is checked out in the repo folder. A Mac asleep at noon
+runs it on wake; a Mac that is shut down skips that week.
+
+### Notifications
+
+| Message | What to do |
+| --- | --- |
+| `Done (date). …` | Nothing. Unmatched names show on each series' report page. |
+| `… no check-ins` | The dashboard shows 0 for that Sunday. Check Subsplash if that's unexpected. |
+| `Sign in to Subsplash …` | Sign in again in that window, then `npm run sync:weekly`. |
+| `The attendance Chrome isn't running …` | `./scripts/attendance-chrome.sh`, sign in, then re-run. |
+| `Finished with errors … FAILED: <step>` | See the log. If a dashboard step broke, upload by hand from the report page. |
+
+If no notification appears at all, allow notifications for Script Editor in
+System Settings → Notifications.
+
+### Reference
+
+- Manual run: `npm run sync:weekly` (`--dry-run`, `--date YYYY-MM-DD`,
+  `--series arlington|leesburg|liturgy`). Re-running never duplicates rows.
+- Log: `~/Library/Logs/stsa-attendance-sync.log`
+- Exports: `~/Library/Application Support/stsa-attendance-sync/exports/`. They
+  hold children's names and contacts and are not deleted automatically.
+- Run the scheduled job now:
+  `launchctl kickstart gui/$(id -u)/org.stsa.attendance-sync`
+- Remove: `./scripts/install-attendance-sync.sh --uninstall`
+
 ## Known operational notes
 
 - **Cold-start latency (real data).** The Subsplash client walks *all* profile

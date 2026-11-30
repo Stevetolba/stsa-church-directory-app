@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: scripts/install-attendance-sync.sh fills in the __PLACEHOLDERS__.
+     Mondays at 12:00 local time. A run missed while the Mac was asleep starts
+     on wake; one missed while it was shut down is skipped. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>org.stsa.attendance-sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__REPO__/node_modules/tsx/dist/cli.mjs</string>
+    <string>scripts/weekly-attendance-sync.ts</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__REPO__</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>1</integer>
+    <key>Hour</key>
+    <integer>12</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/stsa-attendance-sync.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/stsa-attendance-sync.log</string>
+</dict>
+</plist>

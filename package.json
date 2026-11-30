@@ -12,6 +12,7 @@
     "db:migrate": "drizzle-kit migrate",
     "sync:subsplash": "tsx scripts/sync-subsplash-attendance.ts",
     "sync:all": "scripts/sync-all-attendance.sh",
+    "sync:weekly": "tsx scripts/weekly-attendance-sync.ts",
     "calendar:get-refresh-token": "tsx scripts/get-google-calendar-refresh-token.ts"
   },
   "dependencies": {
@@ -51,6 +52,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
+    "playwright-core": "^1.65.1",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
     "tailwindcss-animate": "^1.0.7",

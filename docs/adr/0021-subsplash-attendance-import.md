@@ -43,10 +43,22 @@ Also confirmed and fixed along the way, independent of the auth problem, in case
 
 The automation code (`scripts/scheduled-sync-subsplash.ts`, `scripts/capture-subsplash-session.ts`, `scripts/lib/fetchSubsplashExport.ts`, the `.github/workflows/attendance-sync.yml` GitHub Actions workflow, and the `GET /api/attendance/series` route that existed only to support it) was removed rather than left around non-functional. `scripts/sync-subsplash-attendance.ts` (the manual half) is the permanent design.
 
+### Live-browser automation (added 2026-11-30)
+
+The one untried idea above, a Chrome that never closes, now runs weekly. It supersedes the "manual half is the permanent design" conclusion; the manual upload and CLI remain as the fallback.
+
+- `scripts/attendance-chrome.sh` starts a dedicated Chrome (own profile, debugging port bound to 127.0.0.1). Someone signs in to Subsplash in it once and leaves it open. No script types or stores Subsplash credentials.
+- `scripts/weekly-attendance-sync.ts` attaches with `connectOverCDP`, exports last Sunday's occurrence CSV for the 3 pinned series, and imports each through `POST /api/attendance/import` with the bearer token. It disconnects without closing the window.
+- A LaunchAgent runs it Mondays at 12:00 on one staff Mac (`scripts/install-attendance-sync.sh`). Every run ends in a macOS notification.
+- Navigation: load `/home`, click through to the `/-d/` app, then set `location.hash`. The series report lists each occurrence with its total; the occurrence's `responses?tab=attendance` page has an Export button that downloads a CSV directly.
+- Safeguards: a file whose Event Date isn't the requested Sunday is not imported; an occurrence showing 0 check-ins is reported and skipped.
+- Costs: one always-running browser on one machine, whose debugging port lets any local process drive the signed-in session; selectors that depend on undocumented dashboard markup.
+- **Not yet established:** how long Subsplash keeps a session alive in a window left open. When it ends, the run notifies someone to sign in again. The question about terms of service above is still open.
+
 ## Alternatives rejected
 
 - **Finish the native check-in app.** Solves a problem the church doesn't have — Subsplash Check-In is already the capture tool volunteers use at the door. Building a second one only to import from it later would be strictly more work for the same end state.
 - **Subsplash webhooks.** No check-in event exists in the webhook event list; nothing to subscribe to.
 - **Ask Subsplash for API access to check-in data.** Worth pursuing (see Consequences), but not something this app can wait on — it isn't available today.
 - **Attendance *totals* export instead of per-person.** Subsplash's documented "export attendance totals" feature is aggregate-only. It would kill absentee tracking, series frequency by person, and email-parents — the reporting features this app exists to provide.
-- **Full automation of the dashboard export.** Investigated in depth; see Consequences for the specific things tried and why each failed. Revisit only if Subsplash ships an API for check-in data, or if a long-lived-background-browser architecture becomes worth the operational cost.
+- **Full automation with a fresh browser per run.** Investigated in depth; see Consequences for what was tried and why each failed. The long-lived-browser variant is described under "Live-browser automation".
