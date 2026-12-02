@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp, Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,6 +11,7 @@ import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
 import { useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
 import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteersToExportRows } from "@/lib/csv";
+import { sortVolunteers, VOLUNTEER_SORT_KEYS, type VolunteerSort, type VolunteerSortKey } from "@/lib/volunteerSort";
 import type { Campus, Profile } from "@/types/profile";
 import type { VolunteerRow } from "@/types/volunteer";
 
@@ -28,6 +29,15 @@ const SUGGESTED_FILTERS: SuggestedFilter<RosterPreset>[] = [
   { label: "Leesburg Team Leads", preset: { campus: ["Leesburg"], roles: ["Team Lead"] } },
 ];
 
+const COLUMNS: { key: VolunteerSortKey; label: string }[] = [
+  { key: "name", label: "Name" },
+  { key: "campus", label: "Campus" },
+  { key: "team", label: "Team" },
+  { key: "role", label: "Role" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+];
+
 const secondaryButton =
   "flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#CBD2D9] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#5B7185] transition-colors hover:border-brand-navy/30 disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -36,15 +46,27 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // Filter state lives in the URL (same pattern as the People page) so a
-  // filtered roster is linkable and survives refresh.
+  // Filter and sort state live in the URL (same pattern as the People page) so
+  // a filtered roster is linkable and survives refresh.
   const search = searchParams.get("search") ?? "";
   const campus = searchParams.getAll("campus").filter((c): c is Campus => c === "Arlington" || c === "Leesburg");
   const teams = searchParams.getAll("team");
   const roles = searchParams.getAll("role");
   const hasActiveFilter = !!search || campus.length > 0 || teams.length > 0 || roles.length > 0;
 
-  function setParams(next: { search?: string; campus?: string[]; team?: string[]; role?: string[] }) {
+  const sortParam = searchParams.get("sort");
+  const sort: VolunteerSort = {
+    key: VOLUNTEER_SORT_KEYS.find((k) => k === sortParam) ?? "name",
+    dir: searchParams.get("dir") === "desc" ? "desc" : "asc",
+  };
+
+  function setParams(next: {
+    search?: string;
+    campus?: string[];
+    team?: string[];
+    role?: string[];
+    sort?: VolunteerSort;
+  }) {
     const params = new URLSearchParams(searchParams.toString());
     const apply = (key: string, values: string[] | undefined) => {
       if (values === undefined) return;
@@ -58,13 +80,20 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
     apply("campus", next.campus);
     apply("team", next.team);
     apply("role", next.role);
+    if (next.sort) {
+      // Name A→Z is the default, so it stays out of the URL.
+      if (next.sort.key === "name") params.delete("sort");
+      else params.set("sort", next.sort.key);
+      if (next.sort.dir === "asc") params.delete("dir");
+      else params.set("dir", next.sort.dir);
+    }
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   const { data, error, isLoading, mutate } = useVolunteers({ search, campus, teams, roles });
   const { options, refreshOptions } = useVolunteerOptions();
-  const volunteers = data?.volunteers ?? [];
+  const volunteers = sortVolunteers(data?.volunteers ?? [], sort);
 
   const [editing, setEditing] = useState<VolunteerRow | null>(null);
   const [adding, setAdding] = useState(false);
@@ -233,12 +262,14 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
           <table className="w-full min-w-[760px] text-left text-[13.5px]">
             <thead>
               <tr className="border-b border-[#E4E8EC] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8A94A0]">
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Campus</th>
-                <th className="px-4 py-3">Team</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Phone</th>
+                {COLUMNS.map((column) => (
+                  <SortableHeader
+                    key={column.key}
+                    column={column}
+                    sort={sort}
+                    onChange={(next) => setParams({ sort: next })}
+                  />
+                ))}
                 {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
               </tr>
             </thead>
@@ -312,6 +343,34 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
         />
       )}
     </div>
+  );
+}
+
+// Click to sort by a column; click the active column again to reverse it.
+function SortableHeader({
+  column,
+  sort,
+  onChange,
+}: {
+  column: { key: VolunteerSortKey; label: string };
+  sort: VolunteerSort;
+  onChange: (next: VolunteerSort) => void;
+}) {
+  const active = sort.key === column.key;
+  const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
+  return (
+    <th className="px-4 py-3" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <button
+        type="button"
+        onClick={() => onChange({ key: column.key, dir: active && sort.dir === "asc" ? "desc" : "asc" })}
+        className={`flex items-center gap-1 font-semibold uppercase tracking-[0.06em] transition-colors ${
+          active ? "text-brand-navy" : "hover:text-brand-navy"
+        }`}
+      >
+        {column.label}
+        <Icon className={`h-3 w-3 ${active ? "" : "opacity-40"}`} />
+      </button>
+    </th>
   );
 }
 
