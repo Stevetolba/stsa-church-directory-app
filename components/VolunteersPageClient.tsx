@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp, Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/EmptyState";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
 import { useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
-import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteerToExportRow } from "@/lib/csv";
-import type { Campus } from "@/types/profile";
-import type { PeopleSearchHit } from "@/app/api/volunteers/people-search/route";
+import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteersToExportRows } from "@/lib/csv";
+import { sortVolunteers, VOLUNTEER_SORT_KEYS, type VolunteerSort, type VolunteerSortKey } from "@/lib/volunteerSort";
+import type { Campus, Profile } from "@/types/profile";
 import type { VolunteerRow } from "@/types/volunteer";
 
 const CAMPUS_OPTIONS: Campus[] = ["Arlington", "Leesburg"];
@@ -29,34 +29,44 @@ const SUGGESTED_FILTERS: SuggestedFilter<RosterPreset>[] = [
   { label: "Leesburg Team Leads", preset: { campus: ["Leesburg"], roles: ["Team Lead"] } },
 ];
 
+const COLUMNS: { key: VolunteerSortKey; label: string }[] = [
+  { key: "name", label: "Name" },
+  { key: "campus", label: "Campus" },
+  { key: "team", label: "Team" },
+  { key: "role", label: "Role" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+];
+
 const secondaryButton =
   "flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#CBD2D9] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#5B7185] transition-colors hover:border-brand-navy/30 disabled:cursor-not-allowed disabled:opacity-40";
 
-export function VolunteersPageClient({
-  canManage,
-  manageableTeams,
-  isAdmin,
-}: {
-  // Can add/edit/remove at all (admin, or a Team Lead with a team set).
-  canManage: boolean;
-  // Teams they may manage; null = every team (admin).
-  manageableTeams: string[] | null;
-  // Admins also get links to full profiles.
-  isAdmin: boolean;
-}) {
+export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // Filter state lives in the URL (same pattern as the People page) so a
-  // filtered roster is linkable and survives refresh.
+  // Filter and sort state live in the URL (same pattern as the People page) so
+  // a filtered roster is linkable and survives refresh.
   const search = searchParams.get("search") ?? "";
   const campus = searchParams.getAll("campus").filter((c): c is Campus => c === "Arlington" || c === "Leesburg");
   const teams = searchParams.getAll("team");
   const roles = searchParams.getAll("role");
   const hasActiveFilter = !!search || campus.length > 0 || teams.length > 0 || roles.length > 0;
 
-  function setParams(next: { search?: string; campus?: string[]; team?: string[]; role?: string[] }) {
+  const sortParam = searchParams.get("sort");
+  const sort: VolunteerSort = {
+    key: VOLUNTEER_SORT_KEYS.find((k) => k === sortParam) ?? "name",
+    dir: searchParams.get("dir") === "desc" ? "desc" : "asc",
+  };
+
+  function setParams(next: {
+    search?: string;
+    campus?: string[];
+    team?: string[];
+    role?: string[];
+    sort?: VolunteerSort;
+  }) {
     const params = new URLSearchParams(searchParams.toString());
     const apply = (key: string, values: string[] | undefined) => {
       if (values === undefined) return;
@@ -70,16 +80,20 @@ export function VolunteersPageClient({
     apply("campus", next.campus);
     apply("team", next.team);
     apply("role", next.role);
+    if (next.sort) {
+      // Name A→Z is the default, so it stays out of the URL.
+      if (next.sort.key === "name") params.delete("sort");
+      else params.set("sort", next.sort.key);
+      if (next.sort.dir === "asc") params.delete("dir");
+      else params.set("dir", next.sort.dir);
+    }
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   const { data, error, isLoading, mutate } = useVolunteers({ search, campus, teams, roles });
   const { options, refreshOptions } = useVolunteerOptions();
-  const volunteers = data?.volunteers ?? [];
-  // A Team Lead can only act on volunteers who are on one of their teams.
-  const rowManageable = (v: VolunteerRow) =>
-    canManage && (manageableTeams === null || v.teams.some((t) => manageableTeams.includes(t)));
+  const volunteers = sortVolunteers(data?.volunteers ?? [], sort);
 
   const [editing, setEditing] = useState<VolunteerRow | null>(null);
   const [adding, setAdding] = useState(false);
@@ -116,37 +130,21 @@ export function VolunteersPageClient({
 
   async function handleRemove(v: VolunteerRow) {
     const name = `${v.first_name} ${v.last_name}`;
-    const mine = manageableTeams === null ? v.teams : v.teams.filter((t) => manageableTeams.includes(t));
-    const others = v.teams.filter((t) => !mine.includes(t));
-    const message =
-      manageableTeams === null
-        ? `Remove ${name} from the volunteer roster? This clears their Team and Role.`
-        : others.length > 0
-          ? `Remove ${name} from ${mine.join(", ")}? They stay on ${others.join(", ")}.`
-          : `Remove ${name} from the volunteer roster? This clears their Team and Role.`;
-    if (!window.confirm(message)) return;
+    if (!window.confirm(`Remove ${name} from the volunteer roster? This clears their Team and Role.`)) return;
     const res = await fetch(`/api/volunteers/${v.id}`, { method: "DELETE" });
-    const body = await res.json().catch(() => null);
     if (!res.ok) {
+      const body = await res.json().catch(() => null);
       toast.error((body?.error as string | undefined) ?? "Could not remove volunteer.");
       return;
     }
-    // The server returns the final lists (other teams are preserved for a
-    // Team Lead), so the row reflects exactly what was saved.
-    const finalTeams = (body?.teams as string[] | undefined) ?? [];
-    toast.success(finalTeams.length > 0 ? `${name} removed from ${mine.join(", ")}` : `${name} removed from the roster`);
-    await applyLocalChange(
-      v.id,
-      finalTeams.length > 0
-        ? { ...v, teams: finalTeams, ministry_roles: (body?.ministry_roles as string[] | null) ?? v.ministry_roles }
-        : null
-    );
+    toast.success(`${name} removed from the roster`);
+    await applyLocalChange(v.id, null);
     void refreshOptions();
   }
 
   function handleExport() {
     if (volunteers.length === 0) return;
-    const csv = toCsv(volunteers.map(volunteerToExportRow), VOLUNTEER_EXPORT_COLUMNS);
+    const csv = toCsv(volunteersToExportRows(volunteers, teams), VOLUNTEER_EXPORT_COLUMNS);
     downloadCsv(`volunteers-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   }
 
@@ -173,7 +171,7 @@ export function VolunteersPageClient({
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </button>
-          {canManage && (
+          {isAdmin && (
             <button
               type="button"
               onClick={() => setAdding(true)}
@@ -264,13 +262,15 @@ export function VolunteersPageClient({
           <table className="w-full min-w-[760px] text-left text-[13.5px]">
             <thead>
               <tr className="border-b border-[#E4E8EC] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8A94A0]">
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Campus</th>
-                <th className="px-4 py-3">Team</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Phone</th>
-                {canManage && <th className="px-4 py-3 text-right">Actions</th>}
+                {COLUMNS.map((column) => (
+                  <SortableHeader
+                    key={column.key}
+                    column={column}
+                    sort={sort}
+                    onChange={(next) => setParams({ sort: next })}
+                  />
+                ))}
+                {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -296,9 +296,8 @@ export function VolunteersPageClient({
                   </td>
                   <td className="px-4 py-3 text-[#5B7185]">{v.email || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[#5B7185]">{v.phone_number || "—"}</td>
-                  {canManage && (
+                  {isAdmin && (
                     <td className="px-4 py-3">
-                      {rowManageable(v) && (
                       <div className="flex justify-end gap-1.5">
                         <button
                           type="button"
@@ -317,7 +316,6 @@ export function VolunteersPageClient({
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      )}
                     </td>
                   )}
                 </tr>
@@ -327,11 +325,10 @@ export function VolunteersPageClient({
         </div>
       )}
 
-      {canManage && (adding || editing) && (
+      {isAdmin && (adding || editing) && (
         <VolunteerEditorModal
           existing={editing}
-          manageableTeams={manageableTeams}
-          teamOptions={manageableTeams ?? options.teams}
+          teamOptions={options.teams}
           roleOptions={options.roles}
           onClose={() => {
             setAdding(false);
@@ -346,6 +343,34 @@ export function VolunteersPageClient({
         />
       )}
     </div>
+  );
+}
+
+// Click to sort by a column; click the active column again to reverse it.
+function SortableHeader({
+  column,
+  sort,
+  onChange,
+}: {
+  column: { key: VolunteerSortKey; label: string };
+  sort: VolunteerSort;
+  onChange: (next: VolunteerSort) => void;
+}) {
+  const active = sort.key === column.key;
+  const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
+  return (
+    <th className="px-4 py-3" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <button
+        type="button"
+        onClick={() => onChange({ key: column.key, dir: active && sort.dir === "asc" ? "desc" : "asc" })}
+        className={`flex items-center gap-1 font-semibold uppercase tracking-[0.06em] transition-colors ${
+          active ? "text-brand-navy" : "hover:text-brand-navy"
+        }`}
+      >
+        {column.label}
+        <Icon className={`h-3 w-3 ${active ? "" : "opacity-40"}`} />
+      </button>
+    </th>
   );
 }
 
@@ -372,16 +397,12 @@ function VolunteerEditorModal({
   existing,
   teamOptions,
   roleOptions,
-  manageableTeams,
   onClose,
   onSaved,
 }: {
   existing: VolunteerRow | null;
   teamOptions: string[];
   roleOptions: string[];
-  // null = every team (admin). A Team Lead only edits their own teams; the
-  // volunteer's other teams are shown read-only and left untouched.
-  manageableTeams: string[] | null;
   onClose: () => void;
   onSaved: (row: VolunteerRow) => Promise<void>;
 }) {
@@ -404,24 +425,16 @@ function VolunteerEditorModal({
         }
       : null
   );
-  // A Team Lead edits only their own teams; the rest are kept by the server.
-  const mineOf = (all: string[]) => (manageableTeams === null ? all : all.filter((t) => manageableTeams.includes(t)));
-  const [teams, setTeams] = useState<string[]>(
-    existing ? mineOf(existing.teams) : manageableTeams && manageableTeams.length === 1 ? manageableTeams : []
-  );
-  const [otherTeams, setOtherTeams] = useState<string[]>(
-    existing && manageableTeams !== null ? existing.teams.filter((t) => !manageableTeams.includes(t)) : []
-  );
+  const [teams, setTeams] = useState<string[]>(existing?.teams ?? []);
   const [roles, setRoles] = useState<string[]>(existing?.ministry_roles ?? []);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PeopleSearchHit[]>([]);
+  const [results, setResults] = useState<Profile[]>([]);
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // People search for the "add" flow — debounced. Excludes anyone already on
-  // a team the caller manages (they're edited from the table instead); a Team
-  // Lead can still add someone who is on other teams.
+  // People search for the "add" flow — debounced, excludes anyone already on
+  // the roster (they're edited from the table instead).
   useEffect(() => {
     if (existing || person || query.trim().length < 2) {
       setResults([]);
@@ -430,26 +443,19 @@ function VolunteerEditorModal({
     const handle = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await fetch(`/api/volunteers/people-search?q=${encodeURIComponent(query.trim())}`);
+        const res = await fetch(`/api/profiles?search=${encodeURIComponent(query.trim())}&pageSize=10`);
         if (res.ok) {
-          const body = (await res.json()) as { people: PeopleSearchHit[] };
-          setResults(
-            body.people.filter((p) =>
-              manageableTeams === null ? p.teams.length === 0 : !p.teams.some((t) => manageableTeams.includes(t))
-            )
-          );
+          const body = (await res.json()) as { profiles: Profile[] };
+          setResults(body.profiles.filter((p) => !(p.teams?.length || p.ministry_roles?.length)));
         }
       } finally {
         setSearching(false);
       }
     }, 300);
     return () => clearTimeout(handle);
-  }, [query, existing, person, manageableTeams]);
+  }, [query, existing, person]);
 
-  const canSave = useMemo(
-    () => !!person && (manageableTeams === null ? teams.length > 0 || roles.length > 0 : teams.length > 0),
-    [person, teams, roles, manageableTeams]
-  );
+  const canSave = useMemo(() => !!person && (teams.length > 0 || roles.length > 0), [person, teams, roles]);
 
   async function handleSave() {
     if (!person) return;
@@ -466,15 +472,8 @@ function VolunteerEditorModal({
         setError((body?.error as string | undefined) ?? "Could not save. Please try again.");
         return;
       }
-      // The server returns the final lists (a Team Lead's save keeps the
-      // volunteer's other teams), so show exactly what was stored.
-      const saved = (await res.json().catch(() => null)) as { teams?: string[]; ministry_roles?: string[] } | null;
       toast.success(existing ? "Volunteer updated" : "Volunteer added");
-      await onSaved({
-        ...person.base,
-        teams: saved?.teams ?? teams,
-        ministry_roles: saved?.ministry_roles ?? roles,
-      });
+      await onSaved({ ...person.base, teams, ministry_roles: roles });
     } finally {
       setSaving(false);
     }
@@ -548,14 +547,10 @@ function VolunteerEditorModal({
                                 last_name: p.last_name,
                                 email: p.email,
                                 phone_number: p.phone_number,
-                                status: p.status as VolunteerRow["status"],
-                                campuses: p.campuses as VolunteerRow["campuses"],
+                                status: p.status,
+                                campuses: p.campuses ?? (p.campus ? [p.campus] : []),
                               },
                             });
-                            // Someone already a volunteer elsewhere keeps their
-                            // roles (roles are per person, not per team).
-                            setRoles(p.ministry_roles);
-                            setOtherTeams(p.teams);
                             setQuery("");
                           }}
                           className="flex w-full items-center justify-between px-3 py-2 text-left text-[13.5px] hover:bg-[#F3F6F9]"
@@ -582,11 +577,6 @@ function VolunteerEditorModal({
               onChange={setTeams}
               placeholder="Select teams"
             />
-            {manageableTeams !== null && otherTeams.length > 0 && (
-              <p className="mt-1.5 text-[12px] text-[#8A94A0]">
-                Also on {otherTeams.join(", ")} — managed by that team&apos;s lead and left unchanged.
-              </p>
-            )}
           </div>
           <div>
             <div className="mb-1.5 text-[12.5px] font-semibold text-[#5B7185]">Role</div>

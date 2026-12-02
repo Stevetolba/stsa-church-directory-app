@@ -235,12 +235,13 @@ export function seriesFrequencyToExportRow(
 // Roles. Multiple values in one cell are joined with "; " (a comma would
 // force quoting and read poorly in a spreadsheet).
 export const VOLUNTEER_EXPORT_COLUMNS: { key: string; label: string }[] = [
+  { key: "team", label: "Team" },
   { key: "first_name", label: "First Name" },
   { key: "last_name", label: "Last Name" },
   { key: "email", label: "Email" },
   { key: "phone", label: "Phone" },
   { key: "campus", label: "Campus" },
-  { key: "teams", label: "Teams" },
+  { key: "teams", label: "All Teams" },
   { key: "roles", label: "Roles" },
   { key: "status", label: "Status" },
 ];
@@ -256,4 +257,28 @@ export function volunteerToExportRow(v: VolunteerRow): Record<string, string> {
     roles: v.ministry_roles.join("; "),
     status: v.status,
   };
+}
+
+// Grouped by Team: teams in alphabetical order, people within a team in the
+// order given. Someone on several teams is listed under each; people with no
+// team come last. `onlyTeams` (the active Team filter) limits the groups, so a
+// filtered export doesn't also list those people's other teams.
+export function volunteersToExportRows(
+  volunteers: VolunteerRow[],
+  onlyTeams: string[] = []
+): Record<string, string>[] {
+  const groups = new Map<string, Record<string, string>[]>();
+  const noTeam: Record<string, string>[] = [];
+  for (const v of volunteers) {
+    const row = volunteerToExportRow(v);
+    if (v.teams.length === 0) noTeam.push({ ...row, team: "No Team" });
+    for (const team of v.teams) {
+      if (onlyTeams.length > 0 && !onlyTeams.includes(team)) continue;
+      const group = groups.get(team) ?? [];
+      group.push({ ...row, team });
+      groups.set(team, group);
+    }
+  }
+  const teams = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  return [...teams.flatMap((team) => groups.get(team) ?? []), ...noTeam];
 }
