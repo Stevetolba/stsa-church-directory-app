@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
 import { useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
-import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteerToExportRow } from "@/lib/csv";
+import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteersToExportRows } from "@/lib/csv";
 import type { Campus, Profile } from "@/types/profile";
 import type { VolunteerRow } from "@/types/volunteer";
 
@@ -115,7 +115,7 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
 
   function handleExport() {
     if (volunteers.length === 0) return;
-    const csv = toCsv(volunteers.map(volunteerToExportRow), VOLUNTEER_EXPORT_COLUMNS);
+    const csv = toCsv(volunteersToExportRows(volunteers, teams), VOLUNTEER_EXPORT_COLUMNS);
     downloadCsv(`volunteers-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   }
 

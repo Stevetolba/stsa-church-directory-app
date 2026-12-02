@@ -6,7 +6,7 @@ import {
   mapProfile,
   updateProfile,
 } from "./subsplash";
-import { toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteerToExportRow } from "./csv";
+import { toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteerToExportRow, volunteersToExportRows } from "./csv";
 import { mockProfiles } from "./mockData";
 import type { Profile } from "@/types/profile";
 import type { VolunteerRow } from "@/types/volunteer";
@@ -175,8 +175,28 @@ describe("volunteer CSV export", () => {
   it("quotes cells that contain commas", () => {
     const csv = toCsv([volunteerToExportRow(row)], VOLUNTEER_EXPORT_COLUMNS);
     const [header, line] = csv.split("\r\n");
-    expect(header).toBe("First Name,Last Name,Email,Phone,Campus,Teams,Roles,Status");
+    expect(header).toBe("Team,First Name,Last Name,Email,Phone,Campus,All Teams,Roles,Status");
     expect(line).toContain('"Welcome; Children\'s, Youth"');
+  });
+
+  const people: VolunteerRow[] = [
+    { ...row, id: "a", first_name: "Ann", teams: ["Worship", "audio"] },
+    { ...row, id: "b", first_name: "Bo", teams: [] },
+    { ...row, id: "c", first_name: "Cy", teams: ["Worship"] },
+  ];
+  const pairs = (rows: Record<string, string>[]) => rows.map((r) => `${r.team}:${r.first_name}`);
+
+  it("groups rows by team, repeating multi-team people and putting no-team last", () => {
+    expect(pairs(volunteersToExportRows(people))).toEqual([
+      "audio:Ann",
+      "Worship:Ann",
+      "Worship:Cy",
+      "No Team:Bo",
+    ]);
+  });
+
+  it("only groups under the filtered teams when a Team filter is active", () => {
+    expect(pairs(volunteersToExportRows([people[0], people[2]], ["Worship"]))).toEqual(["Worship:Ann", "Worship:Cy"]);
   });
 });
 
