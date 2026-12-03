@@ -229,9 +229,14 @@ const CAMPUS_FIELD_NAME = "campus";
 // Volunteer roster fields. "Ministry" is shown as "Team" and "Ministry Role"
 // as "Role" in the UI; both are multi-select (checkbox) fields in Subsplash.
 // Names are configurable like the other custom fields here.
-export const MINISTRY_FIELD_NAME = (process.env.SUBSPLASH_MINISTRY_FIELD_NAME ?? "Ministry")
-  .trim()
-  .toLowerCase();
+//
+// Subsplash caps how many choices one field can hold, so Team can overflow
+// into further fields (ADR-0032): a comma-separated list, read as one. A
+// listed field that doesn't exist yet is simply ignored.
+export const MINISTRY_FIELD_NAMES = (process.env.SUBSPLASH_MINISTRY_FIELD_NAME || "Ministry,Ministry 2")
+  .split(",")
+  .map((n) => n.trim().toLowerCase())
+  .filter(Boolean);
 export const MINISTRY_ROLE_FIELD_NAME = (process.env.SUBSPLASH_MINISTRY_ROLE_FIELD_NAME ?? "Ministry Role")
   .trim()
   .toLowerCase();
@@ -288,6 +293,11 @@ function extractChoiceNames(field: RawCustomFieldValue | undefined): string[] {
   if (!field) return [];
   if (field.value.choices?.length) return field.value.choices.map((c) => c.name);
   return field.value.choice ? [field.value.choice.name] : [];
+}
+
+function extractTeams(customFields: RawCustomFieldValue[] | undefined): string[] {
+  const names = MINISTRY_FIELD_NAMES.flatMap((n) => extractChoiceNames(findGenericField(customFields, n)));
+  return Array.from(new Set(names));
 }
 
 function findCampusField(
@@ -456,7 +466,7 @@ export function mapProfile(raw: RawProfile): Profile {
     campuses: campuses.length ? campuses : undefined,
     directory_access: extractDirectoryAccess(raw.custom_fields),
     directory_role: extractDirectoryRole(raw.custom_fields),
-    teams: extractChoiceNames(findGenericField(raw.custom_fields, MINISTRY_FIELD_NAME)),
+    teams: extractTeams(raw.custom_fields),
     ministry_roles: extractChoiceNames(findGenericField(raw.custom_fields, MINISTRY_ROLE_FIELD_NAME)),
     address: formatAddressParts(address_parts),
     address_parts,
@@ -1962,6 +1972,57 @@ export async function buildMultiChoiceFieldInput(
   };
 }
 
+// Builds the writes that set a profile's Team across every Ministry field
+// (ADR-0032). Each team stays in the field the profile already holds it in,
+// otherwise it goes to the first field that offers it as a choice. Fields
+// left with no teams are cleared.
+export async function buildTeamFieldInputs(
+  profileId: string,
+  teams: string[]
+): Promise<Array<CustomFieldInput | CustomFieldClear>> {
+  const currentRaw = await subsplashFetch<RawProfile>(`/people/v1/profiles/${profileId}`).catch(
+    () => null
+  );
+  const fields = await Promise.all(
+    MINISTRY_FIELD_NAMES.map(async (name) => {
+      const [definition, cached] = await Promise.all([
+        getFieldDefinitionMeta(name).catch(() => null),
+        loadCachedFieldMeta(name).catch(() => null),
+      ]);
+      const held = extractChoiceNames(findGenericField(currentRaw?.custom_fields, name));
+      // The live definition is authoritative; the cache only stands in for it.
+      const offered = definition?.choiceNames ?? Object.keys(cached?.choiceIds ?? {});
+      return { name, held, known: new Set([...held, ...offered]), selected: [] as string[] };
+    })
+  );
+
+  for (const team of teams) {
+    const holders = fields.filter((f) => f.held.includes(team));
+    let targets = holders.length ? holders : fields.filter((f) => f.known.has(team)).slice(0, 1);
+    // Neither the definitions nor the cache know it: fall back to sampling.
+    for (const field of targets.length ? [] : fields) {
+      const meta = await resolveChoiceFieldMeta(field.name, [team]);
+      if (meta?.choiceIds[team]) {
+        targets = [field];
+        break;
+      }
+    }
+    if (!targets.length) {
+      throw new CustomFieldUpdateError(
+        `No known Subsplash choice for "${team}" on any Ministry field — set it on a profile once in Subsplash first.`
+      );
+    }
+    targets.forEach((f) => f.selected.push(team));
+  }
+
+  const inputs: Array<CustomFieldInput | CustomFieldClear> = [];
+  for (const field of fields) {
+    const input = await buildMultiChoiceFieldInput(profileId, field.name, field.selected);
+    if (input) inputs.push(input);
+  }
+  return inputs;
+}
+
 // Team / Role options for the volunteer roster: every choice defined on the
 // Subsplash field (from the custom-field-definitions endpoint), merged with
 // anything seen on the roster, sorted alphabetically.
@@ -1976,20 +2037,17 @@ export async function getVolunteerFieldOptions(): Promise<{ teams: string[]; rol
   if (!USE_MOCK_DATA) {
     // The field definitions list every choice, including ones no profile
     // holds yet; the write-meta cache is a fallback if that call fails.
-    const [teamDef, roleDef] = await Promise.all([
-      getFieldDefinitionMeta(MINISTRY_FIELD_NAME).catch(() => null),
-      getFieldDefinitionMeta(MINISTRY_ROLE_FIELD_NAME).catch(() => null),
+    const addChoices = async (fieldName: string, into: Set<string>) => {
+      const def = await getFieldDefinitionMeta(fieldName).catch(() => null);
+      const names =
+        def?.choiceNames ??
+        Object.keys((await loadCachedFieldMeta(fieldName).catch(() => null))?.choiceIds ?? {});
+      names.forEach((n) => into.add(n));
+    };
+    await Promise.all([
+      ...MINISTRY_FIELD_NAMES.map((n) => addChoices(n, teams)),
+      addChoices(MINISTRY_ROLE_FIELD_NAME, roles),
     ]);
-    teamDef?.choiceNames.forEach((t) => teams.add(t));
-    roleDef?.choiceNames.forEach((r) => roles.add(r));
-    if (!teamDef || !roleDef) {
-      const [teamMeta, roleMeta] = await Promise.all([
-        loadCachedFieldMeta(MINISTRY_FIELD_NAME).catch(() => null),
-        loadCachedFieldMeta(MINISTRY_ROLE_FIELD_NAME).catch(() => null),
-      ]);
-      if (!teamDef) Object.keys(teamMeta?.choiceIds ?? {}).forEach((t) => teams.add(t));
-      if (!roleDef) Object.keys(roleMeta?.choiceIds ?? {}).forEach((r) => roles.add(r));
-    }
   }
   return { teams: sortAlphabetically(teams), roles: sortAlphabetically(roles) };
 }
@@ -2048,8 +2106,8 @@ export interface WriteOptions {
   revalidate?: boolean;
 }
 
-// Mock-mode write for a multi-select field: updates both the typed array
-// (teams / ministry_roles) and the generic custom_fields entry.
+// Mock-mode write for a multi-select field's generic custom_fields entry; the
+// caller sets the typed array (teams / ministry_roles).
 function setMockChoiceList(
   profile: Profile,
   label: string,
@@ -2057,8 +2115,6 @@ function setMockChoiceList(
   fallbackId: string,
   values: string[]
 ): void {
-  if (fieldName === MINISTRY_FIELD_NAME) profile.teams = values;
-  else profile.ministry_roles = values;
   const joined = values.join(", ");
   const field = profile.custom_fields?.find((f) => f.label.trim().toLowerCase() === fieldName);
   if (field) {
@@ -2137,8 +2193,12 @@ export async function updateProfile(id: string, patch: UpdateProfileInput, opts:
         ];
       }
     }
-    if (teams !== undefined) setMockChoiceList(existing, "Ministry", MINISTRY_FIELD_NAME, "cf-ministry", teams);
+    if (teams !== undefined) {
+      existing.teams = teams;
+      setMockChoiceList(existing, "Ministry", "ministry", "cf-ministry", teams);
+    }
     if (ministry_roles !== undefined) {
+      existing.ministry_roles = ministry_roles;
       setMockChoiceList(existing, "Ministry Role", MINISTRY_ROLE_FIELD_NAME, "cf-ministry-role", ministry_roles);
     }
     if (care_notes !== undefined) {
@@ -2196,8 +2256,7 @@ export async function updateProfile(id: string, patch: UpdateProfileInput, opts:
     customFieldInputs.push(await buildDirectoryRoleFieldInput(id, directory_role));
   }
   if (teams !== undefined) {
-    const input = await buildMultiChoiceFieldInput(id, MINISTRY_FIELD_NAME, teams);
-    if (input) customFieldInputs.push(input);
+    customFieldInputs.push(...(await buildTeamFieldInputs(id, teams)));
   }
   if (ministry_roles !== undefined) {
     const input = await buildMultiChoiceFieldInput(id, MINISTRY_ROLE_FIELD_NAME, ministry_roles);
