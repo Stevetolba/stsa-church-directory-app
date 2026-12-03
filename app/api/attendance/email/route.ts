@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { requireStaffOrAdmin } from "@/lib/rbac";
 import { sendBulkEmail } from "@/lib/email";
+import { recordEmailEvent } from "@/lib/accessLog";
 import { emailAbsenteesSchema } from "@/lib/validation/email";
 import { findAbsentees, resolveAbsenteeEmails } from "@/lib/attendance";
 import { listOccurrences } from "@/lib/events";
@@ -64,9 +65,11 @@ export async function POST(request: NextRequest) {
       html: bodyHtml,
       attachments,
     });
+    await recordEmailEvent({ user: session.user, kind: "attendance-email", subject, recipientCount: emails.size, ok: true });
     return NextResponse.json({ absenteeCount: absentees.length, recipientCount: emails.size, batches });
   } catch (err) {
     console.error("Failed to send absentee follow-up email", err);
+    await recordEmailEvent({ user: session.user, kind: "attendance-email", subject, recipientCount: emails.size, ok: false });
     const message = err instanceof Error ? err.message : "Failed to send email.";
     return NextResponse.json({ error: message }, { status: 502 });
   }

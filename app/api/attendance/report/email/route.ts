@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireReportAccess } from "@/lib/rbac";
+import { auth } from "@/lib/auth";
+import { recordEmailEvent } from "@/lib/accessLog";
 import { SUNDAY_SCHOOL_SERIES_BY_CAMPUS } from "@/lib/reportAccess";
 import { runWeeklyAttendanceReports } from "@/lib/weeklyAttendanceReport";
 import type { Campus } from "@/types/profile";
@@ -35,6 +37,16 @@ export async function POST(request: NextRequest) {
     onlyCampus: campus,
   });
   const status = result.campuses[0];
+  const session = await auth();
+  if (session?.user) {
+    await recordEmailEvent({
+      user: session.user,
+      kind: "attendance-report-email",
+      subject: `${campus} Sunday School report to ${to}`,
+      recipientCount: 1,
+      ok: status?.status === "sent",
+    });
+  }
   if (status?.status !== "sent") {
     const reason =
       status?.status === "waiting for import"

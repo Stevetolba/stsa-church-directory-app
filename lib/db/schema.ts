@@ -147,7 +147,7 @@ export const accessEvents = pgTable(
     // (resolveRole only classifies the email shape, it doesn't itself decide
     // access) so a denied row still shows who they would have been.
     role: text("role").notNull(), // 'admin' | 'staff' | 'volunteer' | 'learner'
-    eventType: text("event_type").notNull(), // 'sign_in' | 'sign_in_denied' | 'directory_read'
+    eventType: text("event_type").notNull(), // see AccessEventType in lib/accessLog.ts
     // Short label for what was read — e.g. "profiles", "households",
     // "children", "attendance-report". Null for sign_in/sign_in_denied.
     resource: text("resource"),
@@ -158,7 +158,7 @@ export const accessEvents = pgTable(
     roleCheck: check("access_events_role_check", sql`${t.role} in ('admin','staff','volunteer','learner','household')`),
     eventTypeCheck: check(
       "access_events_event_type_check",
-      sql`${t.eventType} in ('sign_in','sign_in_denied','directory_read','household_update_view','household_update_submit','household_update_apply')`
+      sql`${t.eventType} in ('sign_in','sign_in_denied','directory_read','household_update_view','household_update_submit','household_update_apply','email_sent','email_failed')`
     ),
   })
 );

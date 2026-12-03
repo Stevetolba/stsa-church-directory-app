@@ -17,6 +17,7 @@ import { AttendanceReportClient } from "@/components/AttendanceReportClient";
 // (ADR-0005: this redirect is just UX, not the guard).
 export default async function EventReportPage({ params }: { params: { id: string } }) {
   const session = await auth();
+  if (!session?.user) redirect("/api/session-ended");
 
   const event = await getEvent(params.id);
   if (!event) notFound();

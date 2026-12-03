@@ -26,6 +26,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 export default async function HouseholdDetailPage({ params }: { params: { id: string } }) {
   const [session, household] = await Promise.all([auth(), getHousehold(params.id)]);
+  if (!session?.user) redirect("/api/session-ended");
 
   if (!household) {
     notFound();

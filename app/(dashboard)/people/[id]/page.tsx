@@ -38,6 +38,7 @@ function Field({ label, value }: { label: string; value?: string }) {
 
 export default async function PersonDetailPage({ params }: { params: { id: string } }) {
   const [session, profile] = await Promise.all([auth(), getProfile(params.id)]);
+  if (!session?.user) redirect("/api/session-ended");
 
   if (!profile) {
     notFound();

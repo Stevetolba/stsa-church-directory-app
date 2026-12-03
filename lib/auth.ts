@@ -13,6 +13,8 @@ import type { GoogleProfile } from "next-auth/providers/google";
 import type { Role } from "@/types/auth";
 import { isAdminEmail, resolveRole } from "./roles";
 import { resolveProfileByEmail } from "./subsplash";
+import { deriveAccess } from "./access";
+import { currentResolution } from "./sessionRefresh";
 import { authConfig } from "./auth.config";
 import { recordAccessEvent } from "./accessLog";
 import { consumeLoginCode } from "./loginCode";
@@ -39,9 +41,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  // ADR-0010: 24h so a volunteer whose Subsplash access is revoked loses it
-  // within a day. The access check only runs at sign-in (JWT sessions aren't
-  // re-checked per request), so a long-lived session would keep stale access.
+  // ADR-0010: sessions last 24h. ADR-0033: the jwt callback also re-checks
+  // Subsplash access every 15 minutes, so changes don't wait for that.
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 },
   callbacks: {
     async signIn({ profile, account, user }) {
@@ -114,10 +115,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // Only re-derive on a fresh sign-in (account present) — a token
-      // refresh shouldn't re-hit Subsplash on every request; the 24h
-      // maxAge above is what forces re-validation, not this callback.
-      if (!account) return token;
+      // ADR-0033: on later requests, pick up role changes and revocations.
+      // Learner sessions are left alone (never widened mid-session), and
+      // admin-list/Workspace accounts don't depend on Subsplash.
+      if (!account) {
+        if (token.role === "learner" || resolveRole(token.email) !== "volunteer") return token;
+        const latest = await currentResolution(token.email);
+        if (!latest) return token;
+        const access = deriveAccess(latest);
+        if (!access) return null; // ends the session
+        token.role = access.role;
+        token.canEmailChildren = access.canEmailChildren;
+        return token;
+      }
 
       // ADR-0023: every signed-in person's Subsplash profile id, for the
       // training feature (progress/enrollment are keyed on it, like
@@ -133,24 +143,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // Non-staff, non-admin-by-list: check Subsplash's DirectoryRole field
-      // for an elevation (ADR-0017), or the training-only "Learner" tier
-      // (ADR-0023). Admin promotes the whole session, same as being listed
-      // in ADMIN_EMAILS; Team Lead only grants the one narrow permission
-      // (sending the Children/Youth "Email Parents" feature); DirectoryRole
-      // "Learner" only applies when the person has no other access —
-      // hasDirectoryAccess already granted them a full "volunteer" session
-      // otherwise, and that always wins (ADR-0023 never restricts someone
-      // who already has broader access).
-      const directoryRole = resolved.role;
-      if (directoryRole === "Admin") {
-        token.role = "admin";
-      } else if (directoryRole === "Learner" && !resolved.hasAccess) {
-        token.role = "learner";
-      } else {
-        token.role = "volunteer";
-      }
-      token.canEmailChildren = directoryRole === "Team Lead";
+      // Non-staff, non-admin-by-list: Subsplash's fields decide the tier —
+      // see deriveAccess (lib/access.ts). signIn already admitted them, so a
+      // failed lookup here falls back to a plain volunteer.
+      const access = deriveAccess(resolved) ?? { role: "volunteer" as const, canEmailChildren: false };
+      token.role = access.role;
+      token.canEmailChildren = access.canEmailChildren;
       return token;
     },
     async session({ session, token }) {

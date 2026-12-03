@@ -10,7 +10,7 @@ interface AccessEventRecord {
   email: string;
   name: string | null;
   role: "admin" | "staff" | "volunteer";
-  eventType: "sign_in" | "sign_in_denied" | "directory_read";
+  eventType: "sign_in" | "sign_in_denied" | "directory_read" | "email_sent" | "email_failed";
   resource: string | null;
 }
 
@@ -54,6 +54,7 @@ const RESOURCE_LABEL: Record<string, string> = {
   "attendance-email": "Absentee email",
   "children-email": "Children email",
   "profiles-email": "People email",
+  "attendance-report-email": "Attendance report email",
 };
 
 function eventFor(event: AccessEventRecord): { label: string; className: string } {
@@ -62,6 +63,14 @@ function eventFor(event: AccessEventRecord): { label: string; className: string 
   }
   if (event.eventType === "sign_in") {
     return { label: "Signed in", className: "bg-[#EEF6EE] text-[#3F6B45]" };
+  }
+  if (event.eventType === "email_sent" || event.eventType === "email_failed") {
+    const [kind, ...detail] = (event.resource ?? "").split(" · ");
+    const sent = event.eventType === "email_sent";
+    return {
+      label: [`${sent ? "Sent" : "Failed to send"} ${RESOURCE_LABEL[kind] ?? "email"}`, ...detail].join(" · "),
+      className: sent ? "bg-[#EEF2F6] text-[#1A3A5C]" : "bg-[#F6EDEA] text-[#B04A3A]",
+    };
   }
   const resourceLabel = event.resource ? (RESOURCE_LABEL[event.resource] ?? event.resource) : "Directory";
   return { label: `Viewed ${resourceLabel}`, className: "bg-[#EEF2F6] text-[#5B7185]" };
@@ -121,7 +130,7 @@ export function ActivityLog() {
       <div>
         <h1 className="font-heading text-[22px] font-semibold text-brand-navy">Activity Log</h1>
         <p className="mt-1 text-[13.5px] text-[#5B7185]">
-          Who&apos;s signed in and who&apos;s read the directory, most recent first.
+          Who&apos;s signed in, read the directory or sent email, most recent first.
         </p>
       </div>
 
@@ -156,7 +165,7 @@ export function ActivityLog() {
                             <span className="w-[70px] shrink-0 text-[12.5px] text-[#8A94A0]">
                               {formatTime(event.occurredAt)}
                             </span>
-                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${badge.className}`}>
+                            <span className={`min-w-0 break-words rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${badge.className}`}>
                               {badge.label}
                             </span>
                           </div>
