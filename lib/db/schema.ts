@@ -462,6 +462,28 @@ export const appSettings = pgTable("app_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// ADR-0035: per-ministry access an admin has changed from the default
+// (lib/ministryRules.ts). Keyed by the normalized ministry name.
+export const ministryAccess = pgTable(
+  "ministry_access",
+  {
+    ministryKey: text("ministry_key").primaryKey(),
+    name: text("name").notNull(),
+    audience: text("audience").notNull(),
+    leadExport: boolean("lead_export").notNull(),
+    leadEmail: boolean("lead_email").notNull(),
+    volunteerView: boolean("volunteer_view").notNull(),
+    updatedByEmail: text("updated_by_email"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    audienceCheck: check(
+      "ministry_access_audience_check",
+      sql`${t.audience} in ('children_families','adult_members','team_only')`
+    ),
+  })
+);
+
 export type TrainingCourseRow = typeof trainingCourses.$inferSelect;
 export type NewTrainingCourseRow = typeof trainingCourses.$inferInsert;
 export type TrainingLessonRow = typeof trainingLessons.$inferSelect;

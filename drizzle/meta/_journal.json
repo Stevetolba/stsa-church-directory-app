@@ -113,6 +113,13 @@
       "when": 1796325166545,
       "tag": "0015_email_events",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796327070516,
+      "tag": "0016_ministry_access",
+      "breakpoints": true
     }
   ]
 }
