@@ -58,6 +58,7 @@ const RESOURCE_LABEL: Record<string, string> = {
   "adult-directory": "Member directory",
   "adult-directory-email": "Member directory email",
   "team-email": "Team email",
+  "admin-email": "Filtered list email",
 };
 
 function eventFor(event: AccessEventRecord): { label: string; className: string } {

@@ -44,6 +44,7 @@ export function ComposeEmailDialog({
   description,
   endpoint,
   countQuery,
+  count: knownCount,
   payload,
   user,
   fromAddress,
@@ -51,9 +52,11 @@ export function ComposeEmailDialog({
 }: {
   title: string;
   description: string;
-  // GET `${endpoint}?${countQuery}` gives the count; POST sends.
+  // POST sends. Pass `count` if it is already known; otherwise
+  // GET `${endpoint}?${countQuery}` gives it.
   endpoint: string;
-  countQuery: string;
+  countQuery?: string;
+  count?: number;
   // Filters sent alongside the message.
   payload: Record<string, unknown>;
   user: { name: string; email: string };
@@ -65,11 +68,12 @@ export function ComposeEmailDialog({
   const [bodyHtml, setBodyHtml] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   // undefined while loading, null if it couldn't be worked out.
-  const [count, setCount] = useState<number | null | undefined>(undefined);
+  const [count, setCount] = useState<number | null | undefined>(knownCount);
   const [sending, setSending] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (knownCount !== undefined) return;
     let cancelled = false;
     setCount(undefined);
     fetch(`${endpoint}?${countQuery}`)
@@ -79,7 +83,7 @@ export function ComposeEmailDialog({
     return () => {
       cancelled = true;
     };
-  }, [endpoint, countQuery]);
+  }, [endpoint, countQuery, knownCount]);
 
   async function addFiles(fileList: FileList | null) {
     if (!fileList) return;

@@ -12,6 +12,7 @@ import { BirthdayAgenda } from "@/components/BirthdayAgenda";
 import { FilterPill } from "@/components/FilterPill";
 import { AddFilterMenu } from "@/components/AddFilterMenu";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
+import { AdminActions } from "@/components/AdminActions";
 import { EmailParentsDialog } from "@/components/EmailParentsDialog";
 import { useChildren } from "@/hooks/useChildren";
 import { GRADE_LEVELS } from "@/lib/grades";
@@ -135,11 +136,13 @@ export function ChildrenPageClient({
   fromAddress,
   canEmailParents,
   canExport,
+  isAdmin,
 }: {
   user: { name: string; email: string };
   fromAddress: string;
   canEmailParents: boolean;
   canExport: boolean;
+  isAdmin: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -204,23 +207,36 @@ export function ChildrenPageClient({
   const [isExporting, setIsExporting] = useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
 
+  // The filters, for fetching every match rather than the visible page.
+  function allMatchesParams(): URLSearchParams {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    status.forEach((s) => params.append("status", s));
+    campus.forEach((c) => params.append("campus", c));
+    if (gradeFrom !== undefined) params.set("gradeFrom", String(gradeFrom));
+    if (gradeTo !== undefined) params.set("gradeTo", String(gradeTo));
+    if (ageFrom !== undefined) params.set("ageFrom", String(ageFrom));
+    if (ageTo !== undefined) params.set("ageTo", String(ageTo));
+    params.set("memberType", memberType);
+    params.set("sortBy", sortBy);
+    params.set("pageSize", String(SHOW_ALL_PAGE_SIZE));
+    return params;
+  }
+
+  async function fetchFilteredProfileIds(): Promise<string[]> {
+    const res = await fetch(`/api/children?${allMatchesParams().toString()}`);
+    if (!res.ok) throw new Error(`Could not load the list: ${res.status}`);
+    const result: { profiles: { id: string }[] } = await res.json();
+    return result.profiles.map((p) => p.id);
+  }
+
   // Exports the currently filtered result set (not just the visible page) —
   // gated on hasActiveFilter so a click can't dump every child-bearing
   // household's contact info in one shot.
   async function handleExport() {
     setIsExporting(true);
     try {
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      status.forEach((s) => params.append("status", s));
-      campus.forEach((c) => params.append("campus", c));
-      if (gradeFrom !== undefined) params.set("gradeFrom", String(gradeFrom));
-      if (gradeTo !== undefined) params.set("gradeTo", String(gradeTo));
-      if (ageFrom !== undefined) params.set("ageFrom", String(ageFrom));
-      if (ageTo !== undefined) params.set("ageTo", String(ageTo));
-      params.set("memberType", memberType);
-      params.set("sortBy", sortBy);
-      params.set("pageSize", String(SHOW_ALL_PAGE_SIZE));
+      const params = allMatchesParams();
       // Adds each row's Parent 1/Parent 2 contact info (name/phone/email) —
       // computed server-side from the same cached data, no extra requests.
       params.set("includeParents", "true");
@@ -366,6 +382,14 @@ export function ChildrenPageClient({
               <Mail className="h-3.5 w-3.5" />
               Email Parents
             </button>
+          )}
+          {isAdmin && (
+            <AdminActions
+              getProfileIds={fetchFilteredProfileIds}
+              disabledReason={hasActiveFilter ? undefined : "Apply a filter first"}
+              // Email Parents above already covers email here.
+              showEmail={false}
+            />
           )}
           {canExport && (
             <button

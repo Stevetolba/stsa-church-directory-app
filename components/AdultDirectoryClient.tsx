@@ -4,6 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { Download, Mail, Users } from "lucide-react";
 import { toast } from "sonner";
+import { AdminActions } from "@/components/AdminActions";
 import { ComposeEmailDialog } from "@/components/ComposeEmailDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchBar } from "@/components/SearchBar";
@@ -35,11 +36,13 @@ export function AdultDirectoryClient({
   fromAddress,
   canEmail,
   canExport,
+  isAdmin,
 }: {
   user: { name: string; email: string };
   fromAddress: string;
   canEmail: boolean;
   canExport: boolean;
+  isAdmin: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [campus, setCampus] = useState<Campus[]>([]);
@@ -59,6 +62,10 @@ export function AdultDirectoryClient({
   });
   const members = data?.members ?? [];
   const pages = data ? Math.max(Math.ceil(data.total / data.pageSize), 1) : 1;
+
+  async function fetchFilteredProfileIds(): Promise<string[]> {
+    return (await fetcher(`/api/directory?${query}&pageSize=20000`)).members.map((m) => m.id);
+  }
 
   async function handleExport() {
     setExporting(true);
@@ -89,6 +96,13 @@ export function AdultDirectoryClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {isAdmin && (
+            <AdminActions
+              getProfileIds={fetchFilteredProfileIds}
+              disabledReason={filtered ? undefined : "Search or pick a campus first"}
+              showEmail={false}
+            />
+          )}
           {canExport && (
             <button
               type="button"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp, Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { AdminActions } from "@/components/AdminActions";
 import { ComposeEmailDialog } from "@/components/ComposeEmailDialog";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/EmptyState";
@@ -202,6 +203,12 @@ export function VolunteersPageClient({
                 </option>
               ))}
             </select>
+          )}
+          {isAdmin && (
+            <AdminActions
+              getProfileIds={async () => volunteers.map((v) => v.id)}
+              disabledReason={isLoading ? "Loading…" : volunteers.length === 0 ? "No one in this list" : undefined}
+            />
           )}
           {mayExport && (
             <button
