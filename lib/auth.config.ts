@@ -30,6 +30,8 @@ export const authConfig = {
         session.user.role = role;
       }
       session.user.profileId = token.profileId as string | undefined;
+      session.user.canEmailChildren = !!token.canEmailChildren;
+      session.user.ministries = (token.ministries as string[] | undefined) ?? [];
       return session;
     },
   },

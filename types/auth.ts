@@ -27,6 +27,10 @@ declare module "next-auth" {
       // every existing `role === "volunteer"` check across the app, when
       // the actual ask is one narrow, additive permission.
       canEmailChildren: boolean;
+      // ADR-0034: the person's Subsplash Ministry teams — the scope for
+      // lib/permissions.ts. Empty for admin-list/Workspace accounts that have
+      // none, who aren't limited by it anyway.
+      ministries: string[];
       // Subsplash profile id for the signed-in person, resolved at sign-in
       // (ADR-0023) — training progress/enrollment is keyed on this, same as
       // checkIns.profileId. Undefined only if the email lookup failed.

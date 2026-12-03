@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { recordAccessEvent } from "@/lib/accessLog";
-import { canContactParents } from "@/lib/access";
+import { can } from "@/lib/permissions";
 import {
   attachParentContacts,
   FULL_ROSTER_PAGE_SIZE,
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   // Learners are training-only (ADR-0023). Bulk parent contacts (the export
   // and the email preview) need the same permission as emailing parents.
   const wantsParents = new URL(request.url).searchParams.get("includeParents") === "true";
-  if (session.user.role === "learner" || (wantsParents && !canContactParents(session.user))) {
+  if (!can(session.user, "children.view") || (wantsParents && !can(session.user, "contacts.export"))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   // ADR-0016: this is the one directory-read endpoint reachable by

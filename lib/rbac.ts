@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { auth } from "./auth";
 import { recordAccessEvent } from "./accessLog";
 import { isSundaySchoolSeriesId } from "./reportAccess";
-import { canContactParents } from "./access";
+import { can } from "./permissions";
 import type { Role } from "@/types/auth";
 
 export async function requireAdmin(): Promise<NextResponse | null> {
@@ -34,10 +34,7 @@ export async function requireStaffOrAdmin(resource: string): Promise<NextRespons
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  // "learner" (ADR-0023) is scoped to training only, same as "volunteer" is
-  // denied here — checked as a deny-list of the two non-staff tiers rather
-  // than `=== "volunteer"` alone so a learner isn't silently let through.
-  if (session.user.role === "volunteer" || session.user.role === "learner") {
+  if (!can(session.user, "people.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({
@@ -62,11 +59,10 @@ export async function requireReportAccess(seriesId: string, resource: string): P
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  // Learners are training-only (ADR-0023) — no reports at all.
-  if (
-    session.user.role === "learner" ||
-    (session.user.role === "volunteer" && !isSundaySchoolSeriesId(seriesId))
-  ) {
+  const allowed =
+    can(session.user, "reports.all") ||
+    (can(session.user, "reports.view") && isSundaySchoolSeriesId(seriesId));
+  if (!allowed) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({
@@ -90,7 +86,7 @@ export async function requireCanEmailChildren(): Promise<NextResponse | null> {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!canContactParents(session.user)) {
+  if (!can(session.user, "email.send")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({
@@ -112,7 +108,7 @@ export async function requireVolunteerRosterAccess(): Promise<NextResponse | nul
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!canContactParents(session.user)) {
+  if (!can(session.user, "roster.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({

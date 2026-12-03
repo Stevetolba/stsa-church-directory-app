@@ -134,10 +134,12 @@ export function ChildrenPageClient({
   user,
   fromAddress,
   canEmailParents,
+  canExport,
 }: {
   user: { name: string; email: string };
   fromAddress: string;
   canEmailParents: boolean;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -365,7 +367,7 @@ export function ChildrenPageClient({
               Email Parents
             </button>
           )}
-          {canEmailParents && (
+          {canExport && (
             <button
               type="button"
               onClick={handleExport}
