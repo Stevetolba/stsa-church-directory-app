@@ -1201,6 +1201,16 @@ export function pickProfileForEmail(
 // One Subsplash lookup per call. Fails closed (no access, no role, no id) on
 // any lookup error, since this decides who can see member PII.
 export async function resolveProfileByEmail(email: string): Promise<EmailProfileResolution> {
+  try {
+    return await lookupProfileByEmail(email);
+  } catch {
+    return { hasAccess: false };
+  }
+}
+
+// Same lookup, but throws on failure so a caller can tell "no access" from
+// "couldn't check" (lib/sessionRefresh.ts).
+export async function lookupProfileByEmail(email: string): Promise<EmailProfileResolution> {
   const needle = email.trim().toLowerCase();
   if (!needle) return { hasAccess: false };
 
@@ -1220,25 +1230,21 @@ export async function resolveProfileByEmail(email: string): Promise<EmailProfile
     );
   }
 
-  try {
-    // filter[email] is exact-match (openapi.yaml: "Wildcards not supported");
-    // filter[org_key] is added by subsplashFetch. custom_fields come back on
-    // this list response.
-    const data = await subsplashFetch<HalCollection<RawProfile>>(
-      `/people/v1/profiles?filter[email]=${encodeURIComponent(needle)}`
-    );
-    return pickProfileForEmail(
-      data._embedded.profiles
-        .filter((raw) => !raw.status || raw.status.toLowerCase() === "active")
-        .map((raw) => ({
-          id: raw.id,
-          hasAccess: extractDirectoryAccess(raw.custom_fields),
-          role: extractDirectoryRole(raw.custom_fields),
-        }))
-    );
-  } catch {
-    return { hasAccess: false };
-  }
+  // filter[email] is exact-match (openapi.yaml: "Wildcards not supported");
+  // filter[org_key] is added by subsplashFetch. custom_fields come back on
+  // this list response.
+  const data = await subsplashFetch<HalCollection<RawProfile>>(
+    `/people/v1/profiles?filter[email]=${encodeURIComponent(needle)}`
+  );
+  return pickProfileForEmail(
+    data._embedded.profiles
+      .filter((raw) => !raw.status || raw.status.toLowerCase() === "active")
+      .map((raw) => ({
+        id: raw.id,
+        hasAccess: extractDirectoryAccess(raw.custom_fields),
+        role: extractDirectoryRole(raw.custom_fields),
+      }))
+  );
 }
 
 // ADR-0010: does this email belong to someone granted read-only directory

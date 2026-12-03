@@ -7,7 +7,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Middleware already redirects unauthenticated page requests to /login;
   // this is defense in depth (ADR-0005's spirit), not the primary guard.
   if (!session?.user) {
-    redirect("/login");
+    redirect("/api/session-ended");
   }
 
   return (

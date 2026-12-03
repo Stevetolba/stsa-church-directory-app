@@ -11,6 +11,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Some tests re-import lib/subsplash per case, which can pass 5s on a
+    // busy machine or CI runner.
+    testTimeout: 20_000,
     include: ["lib/**/*.test.ts"],
   },
 });

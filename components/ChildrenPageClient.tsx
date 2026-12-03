@@ -365,16 +365,18 @@ export function ChildrenPageClient({
               Email Parents
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={!hasActiveFilter || isExporting}
-            title={hasActiveFilter ? undefined : "Apply a filter to export"}
-            className="flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#CBD2D9] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#5B7185] transition-colors hover:border-brand-navy/30 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {isExporting ? "Exporting…" : "Export CSV"}
-          </button>
+          {canEmailParents && (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={!hasActiveFilter || isExporting}
+              title={hasActiveFilter ? undefined : "Apply a filter to export"}
+              className="flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#CBD2D9] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#5B7185] transition-colors hover:border-brand-navy/30 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {isExporting ? "Exporting…" : "Export CSV"}
+            </button>
+          )}
         </div>
       </div>
 

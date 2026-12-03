@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { Baby, Cake, CalendarCheck, Home, Search, Users } from "lucide-react";
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import {
   FULL_ROSTER_PAGE_SIZE,
@@ -29,6 +30,7 @@ function firstNameOf(name: string | null | undefined): string {
 // middleware.ts), so this is the first thing they see after signing in.
 export default async function DashboardPage() {
   const session = await auth();
+  if (!session?.user) redirect("/api/session-ended");
   const name = session?.user?.name ?? null;
 
   if (session?.user?.role === "volunteer") {

@@ -18,7 +18,9 @@ export type AccessEventType =
   | "directory_read"
   | "household_update_view"
   | "household_update_submit"
-  | "household_update_apply";
+  | "household_update_apply"
+  | "email_sent"
+  | "email_failed";
 
 // Household visitors aren't NextAuth users (lib/householdSession.ts), so
 // "household" exists only as an audit-log role.
@@ -92,6 +94,27 @@ export async function recordAccessEvent(input: RecordAccessEventInput): Promise<
   } catch (err) {
     console.error("Failed to record access event", err);
   }
+}
+
+const MAX_SUBJECT_IN_LOG = 150;
+
+// ADR-0033: one row per bulk send. `resource` carries "kind · N recipients ·
+// subject" so no new column is needed; the addresses are deliberately not kept.
+export async function recordEmailEvent(input: {
+  user: { email?: string | null; name?: string | null; role: AccessRole };
+  kind: string;
+  subject: string;
+  recipientCount: number;
+  ok: boolean;
+}): Promise<void> {
+  const count = `${input.recipientCount} recipient${input.recipientCount === 1 ? "" : "s"}`;
+  await recordAccessEvent({
+    email: input.user.email ?? "unknown",
+    name: input.user.name ?? null,
+    role: input.user.role,
+    eventType: input.ok ? "email_sent" : "email_failed",
+    resource: [input.kind, count, input.subject.slice(0, MAX_SUBJECT_IN_LOG)].join(" · "),
+  });
 }
 
 // This isn't a compliance archive — just an at-a-glance "who's been in here"

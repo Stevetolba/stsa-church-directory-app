@@ -20,6 +20,8 @@ jobs:
 
       - run: npm run lint
 
+      - run: npm test
+
       # Build in mock mode with throwaway auth config so the compile/type-check
       # runs without any real secrets. Production secrets live in Vercel, not CI.
       - run: npm run build

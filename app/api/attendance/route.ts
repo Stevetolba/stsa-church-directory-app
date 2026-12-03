@@ -34,6 +34,7 @@ async function volunteerMayView(actor: Actor, profileId: string, isGuest: boolea
 export async function GET(request: NextRequest) {
   const actor = await getActor();
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (actor.role === "learner") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const eventId = new URL(request.url).searchParams.get("eventId");
   if (!eventId) return NextResponse.json({ error: "eventId is required" }, { status: 400 });

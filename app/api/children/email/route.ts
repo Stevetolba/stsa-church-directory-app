@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { requireCanEmailChildren } from "@/lib/rbac";
 import { sendBulkEmail } from "@/lib/email";
+import { recordEmailEvent } from "@/lib/accessLog";
 import { emailParentsSchema } from "@/lib/validation/email";
 import { attachParentContacts, FULL_ROSTER_PAGE_SIZE, searchChildren } from "@/lib/subsplash";
 import type { MemberStatus } from "@/types/profile";
@@ -87,12 +88,14 @@ export async function POST(request: NextRequest) {
       html: bodyHtml,
       attachments,
     });
+    await recordEmailEvent({ user: session.user, kind: "children-email", subject, recipientCount: bcc.size, ok: true });
     return NextResponse.json({ childCount: children.length, recipientCount: emails.size, batches });
   } catch (err) {
     // Surfaces the real Resend error (unverified domain, quota, invalid
     // address, etc.) to the sender instead of a bare 500 — without this,
     // Next's default error response has no JSON body for the client to read.
     console.error("Failed to send parent email", err);
+    await recordEmailEvent({ user: session.user, kind: "children-email", subject, recipientCount: bcc.size, ok: false });
     const message = err instanceof Error ? err.message : "Failed to send email.";
     return NextResponse.json({ error: message }, { status: 502 });
   }

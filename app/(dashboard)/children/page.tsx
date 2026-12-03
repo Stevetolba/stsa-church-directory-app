@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { getFromAddress } from "@/lib/email";
+import { canContactParents } from "@/lib/access";
 import { ChildrenPageClient } from "@/components/ChildrenPageClient";
 
 export default async function ChildrenPage() {
@@ -10,11 +11,10 @@ export default async function ChildrenPage() {
     name: session?.user?.name ?? session?.user?.email ?? "Staff",
     email: session?.user?.email ?? "",
   };
-  // ADR-0014: Email Parents is staff/admin only, plus (ADR-0017) a volunteer
-  // whose Subsplash DirectoryRole is "Team Lead" — server-enforced in
-  // POST /api/children/email (requireCanEmailChildren); this just keeps
-  // anyone else from seeing an entry point to a request that'll 403 anyway.
-  const canEmailParents = session?.user?.role !== "volunteer" || !!session?.user?.canEmailChildren;
+  // ADR-0014/0017/0033: emailing parents and exporting their contacts is for
+  // admin/staff and Team Leads — server-enforced in the API routes; this just
+  // hides entry points that would 403.
+  const canEmailParents = canContactParents(session?.user);
 
   return (
     <ChildrenPageClient

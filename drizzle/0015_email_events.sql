@@ -1,0 +1,2 @@
+ALTER TABLE "access_events" DROP CONSTRAINT "access_events_event_type_check";--> statement-breakpoint
+ALTER TABLE "access_events" ADD CONSTRAINT "access_events_event_type_check" CHECK ("access_events"."event_type" in ('sign_in','sign_in_denied','directory_read','household_update_view','household_update_submit','household_update_apply','email_sent','email_failed'));

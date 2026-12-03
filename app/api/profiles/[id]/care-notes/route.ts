@@ -14,6 +14,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (session.user.role === "learner") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const profile = await getProfile(params.id);
   if (!profile) {

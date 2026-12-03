@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { auth } from "./auth";
 import { recordAccessEvent } from "./accessLog";
 import { isSundaySchoolSeriesId } from "./reportAccess";
+import { canContactParents } from "./access";
 import type { Role } from "@/types/auth";
 
 export async function requireAdmin(): Promise<NextResponse | null> {
@@ -61,9 +62,10 @@ export async function requireReportAccess(seriesId: string, resource: string): P
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // Learners are training-only (ADR-0023) — no reports at all.
   if (
-    (session.user.role === "volunteer" || session.user.role === "learner") &&
-    !isSundaySchoolSeriesId(seriesId)
+    session.user.role === "learner" ||
+    (session.user.role === "volunteer" && !isSundaySchoolSeriesId(seriesId))
   ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -88,10 +90,7 @@ export async function requireCanEmailChildren(): Promise<NextResponse | null> {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (
-    (session.user.role === "volunteer" && !session.user.canEmailChildren) ||
-    session.user.role === "learner"
-  ) {
+  if (!canContactParents(session.user)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({
@@ -113,10 +112,7 @@ export async function requireVolunteerRosterAccess(): Promise<NextResponse | nul
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (
-    (session.user.role === "volunteer" && !session.user.canEmailChildren) ||
-    session.user.role === "learner"
-  ) {
+  if (!canContactParents(session.user)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({
