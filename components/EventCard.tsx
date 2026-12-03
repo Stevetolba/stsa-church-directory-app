@@ -14,11 +14,14 @@ export function EventCard({
   event,
   highlighted = false,
   role = "volunteer",
+  canViewClassReports = false,
   now = new Date(),
 }: {
   event: AppEvent;
   highlighted?: boolean;
   role?: Role;
+  // For volunteers: whether their ministries give children access (ADR-0036).
+  canViewClassReports?: boolean;
   now?: Date;
 }) {
   const startLabel = timeLabelInTz(new Date(event.start_at), event.timezone);
@@ -27,11 +30,11 @@ export function EventCard({
   // attendance is imported from Subsplash after the fact, so a future-dated
   // occurrence has nothing to show yet.
   const hasHappened = event.occurrence_date <= occurrenceDateInTz(now.toISOString(), event.timezone);
-  // Staff/admin see every event's report; a volunteer (including a Team
-  // Lead) only Sunday School's, matching requireReportAccess's server-side
+  // Staff/admin see every event's report; a volunteer with children access
+  // only Sunday School's, matching requireReportAccess's server-side
   // gate on the report/absentees/import-status API routes.
   const canViewReports =
-    role === "admin" || role === "staff" || (role === "volunteer" && isSundaySchoolSeriesId(event.series_id));
+    role === "admin" || role === "staff" || (role === "volunteer" && canViewClassReports && isSundaySchoolSeriesId(event.series_id));
 
   return (
     <div

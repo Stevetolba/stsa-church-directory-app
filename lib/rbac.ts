@@ -6,6 +6,8 @@ import { auth } from "./auth";
 import { recordAccessEvent } from "./accessLog";
 import { isSundaySchoolSeriesId } from "./reportAccess";
 import { can } from "./permissions";
+import { getScope } from "./viewerScope";
+import { hasRoster } from "./ministryScope";
 import type { Role } from "@/types/auth";
 
 export async function requireAdmin(): Promise<NextResponse | null> {
@@ -59,9 +61,10 @@ export async function requireReportAccess(seriesId: string, resource: string): P
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // Sunday School reports name children, so they follow children access.
   const allowed =
     can(session.user, "reports.all") ||
-    (can(session.user, "reports.view") && isSundaySchoolSeriesId(seriesId));
+    (isSundaySchoolSeriesId(seriesId) && (await getScope(session.user)).childrenView);
   if (!allowed) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -86,7 +89,7 @@ export async function requireCanEmailChildren(): Promise<NextResponse | null> {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!can(session.user, "email.send")) {
+  if (!(await getScope(session.user)).childrenEmail) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({
@@ -108,7 +111,7 @@ export async function requireVolunteerRosterAccess(): Promise<NextResponse | nul
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!can(session.user, "roster.view")) {
+  if (!hasRoster(await getScope(session.user))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   await recordAccessEvent({

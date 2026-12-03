@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { recordAccessEvent } from "@/lib/accessLog";
-import { can } from "@/lib/permissions";
+import { getScope } from "@/lib/viewerScope";
 import {
   attachParentContacts,
   FULL_ROSTER_PAGE_SIZE,
@@ -30,10 +30,11 @@ export async function GET(request: NextRequest) {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  // Learners are training-only (ADR-0023). Bulk parent contacts (the export
-  // and the email preview) need the same permission as emailing parents.
+  // ADR-0036: only admins and people in a children's ministry. Bulk parent
+  // contacts (the export and the email preview) need export or email too.
+  const scope = await getScope(session.user);
   const wantsParents = new URL(request.url).searchParams.get("includeParents") === "true";
-  if (!can(session.user, "children.view") || (wantsParents && !can(session.user, "contacts.export"))) {
+  if (!scope.childrenView || (wantsParents && !scope.childrenExport && !scope.childrenEmail)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   // ADR-0016: this is the one directory-read endpoint reachable by

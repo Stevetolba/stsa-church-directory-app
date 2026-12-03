@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BarChart3, ChevronRight } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
 import { listSeries } from "@/lib/events";
 import { isSundaySchoolSeriesId } from "@/lib/reportAccess";
 import { EmptyState } from "@/components/EmptyState";
@@ -39,9 +40,14 @@ export default async function ReportsPage() {
   }
   const role = session.user.role;
 
+  // Sunday School reports name children, so they follow children access.
+  const { childrenView } = await getScope(session.user);
+  if (role === "volunteer" && !childrenView) redirect("/");
   const series = await listSeries();
   const byId = new Map(series.map((s) => [s.seriesId, s]));
-  const cards = CURATED_SERIES.filter((c) => role !== "volunteer" || isSundaySchoolSeriesId(c.seriesId))
+  const cards = CURATED_SERIES.filter(
+    (c) => role !== "volunteer" || isSundaySchoolSeriesId(c.seriesId)
+  )
     .map((c) => {
       const match = byId.get(c.seriesId);
       return match ? { label: c.label, representativeEventId: match.representativeEventId } : null;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Mail, MapPin, Phone } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
 import { getHousehold, householdVisibleToVolunteer } from "@/lib/subsplash";
 import { avatarTintForId, initialsOf } from "@/lib/avatar";
 import { householdCampus } from "@/lib/household";
@@ -36,7 +37,7 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
   // family of a child they can already see). Others redirect to the children
   // directory.
   const isVolunteer = session?.user.role === "volunteer";
-  if (isVolunteer && !(await householdVisibleToVolunteer(household.id))) {
+  if (isVolunteer && !((await getScope(session.user)).childrenView && (await householdVisibleToVolunteer(household.id)))) {
     redirect("/children");
   }
 

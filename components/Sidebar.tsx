@@ -42,23 +42,30 @@ const NAV_ITEMS: Array<{
   label: string;
   icon: typeof Users;
   roles: Role[];
-  // A "volunteer"-tier user only sees this item when they're a Team Lead
-  // (session canEmailChildren — ADR-0017).
-  requiresTeamLead?: boolean;
+  // A "volunteer"-tier user only sees this item when their ministries give
+  // them that access (ADR-0036).
+  needs?: "showChildren" | "showRoster";
 }> = [
   { href: "/people", label: "People", icon: Users, roles: ["admin", "staff"] },
   { href: "/households", label: "Households", icon: Home, roles: ["admin", "staff"] },
   { href: "/birthdays", label: "Birthdays", icon: Cake, roles: ["admin", "staff"] },
-  { href: "/children", label: "Children and Youth", icon: Baby, roles: ["admin", "staff", "volunteer"] },
+  {
+    href: "/children",
+    label: "Children and Youth",
+    icon: Baby,
+    roles: ["admin", "staff", "volunteer"],
+    needs: "showChildren",
+  },
   {
     href: "/volunteers",
     label: "Volunteers",
     icon: HeartHandshake,
     roles: ["admin", "staff", "volunteer"],
-    requiresTeamLead: true,
+    needs: "showRoster",
   },
   { href: "/events", label: "Events", icon: CalendarCheck, roles: ["admin", "staff", "volunteer"] },
-  { href: "/reports", label: "Reports", icon: BarChart3, roles: ["admin", "staff", "volunteer"] },
+  // Volunteers only ever get Sunday School reports, which follow children access.
+  { href: "/reports", label: "Reports", icon: BarChart3, roles: ["admin", "staff", "volunteer"], needs: "showChildren" },
   // ADR-0023: Training is the one nav item a "learner" sees at all — every
   // role can reach it (admin/staff/volunteer use it same as a learner does).
   {
@@ -80,6 +87,14 @@ const ROLE_LABEL: Record<Role, string> = {
   learner: "Learner",
 };
 
+interface SidebarUser {
+  name: string;
+  role: Role;
+  canEmailChildren?: boolean;
+  showChildren: boolean;
+  showRoster: boolean;
+}
+
 function initialsOf(name: string): string {
   return name
     .split(" ")
@@ -96,7 +111,7 @@ function SidebarContent({
   pathname,
   onNavigate,
 }: {
-  user: { name: string; role: Role; canEmailChildren?: boolean };
+  user: SidebarUser;
   appName: string;
   pathname: string;
   onNavigate?: () => void;
@@ -130,7 +145,7 @@ function SidebarContent({
         {NAV_ITEMS.filter(
           (item) =>
             item.roles.includes(user.role) &&
-            !(item.requiresTeamLead && user.role === "volunteer" && !user.canEmailChildren)
+            !(item.needs && user.role === "volunteer" && !user[item.needs])
         ).map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (
@@ -175,7 +190,7 @@ function SidebarContent({
   );
 }
 
-export function Sidebar({ user }: { user: { name: string; role: Role; canEmailChildren?: boolean } }) {
+export function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
   const appName = process.env.NEXT_PUBLIC_APP_NAME ?? "STSA Church Directory";
   const [drawerOpen, setDrawerOpen] = useState(false);

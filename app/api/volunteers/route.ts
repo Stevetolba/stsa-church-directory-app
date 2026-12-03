@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
+import { teamsWithin } from "@/lib/ministryScope";
 import { requireVolunteerRosterAccess } from "@/lib/rbac";
 import { FULL_ROSTER_PAGE_SIZE, searchProfiles } from "@/lib/subsplash";
 import type { Campus } from "@/types/profile";
 import type { VolunteerListResponse } from "@/types/volunteer";
 
-// Volunteer roster read — admins and Team Leads. Returns only roster fields
+// Volunteer roster read — admins, and others within their own ministries. Returns only roster fields
 // (see types/volunteer.ts), never the full profile.
 export async function GET(request: NextRequest) {
   const forbidden = await requireVolunteerRosterAccess();
@@ -29,9 +32,15 @@ export async function GET(request: NextRequest) {
     pageSize: FULL_ROSTER_PAGE_SIZE,
   });
 
+  // ADR-0036: outside "all", only teammates, and only the shared teams.
+  const { rosterTeams } = await getScope((await auth())?.user);
+  const visible = result.profiles
+    .map((p) => ({ ...p, teams: teamsWithin(p.teams ?? [], rosterTeams) }))
+    .filter((p) => rosterTeams === "all" || p.teams.length > 0);
+
   const body: VolunteerListResponse = {
-    total: result.total,
-    volunteers: result.profiles.map((p) => ({
+    total: visible.length,
+    volunteers: visible.map((p) => ({
       id: p.id,
       first_name: p.first_name,
       last_name: p.last_name,

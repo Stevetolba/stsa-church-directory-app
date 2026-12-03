@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
 import { getEvent, listOccurrences } from "@/lib/events";
 import { occurrenceDateInTz } from "@/lib/eventTime";
 import { getFromAddress } from "@/lib/email";
@@ -23,7 +24,10 @@ export default async function EventReportPage({ params }: { params: { id: string
   if (!event) notFound();
 
   const role = session?.user?.role;
-  if (role === "volunteer" && !isSundaySchoolSeriesId(event.series_id)) {
+  if (
+    role === "volunteer" &&
+    !(isSundaySchoolSeriesId(event.series_id) && (await getScope(session.user)).childrenView)
+  ) {
     redirect("/");
   }
 

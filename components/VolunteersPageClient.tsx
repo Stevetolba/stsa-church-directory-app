@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
 import { useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
+import { teamsWithin } from "@/lib/ministryScope";
 import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteersToExportRows } from "@/lib/csv";
 import { sortVolunteers, VOLUNTEER_SORT_KEYS, type VolunteerSort, type VolunteerSortKey } from "@/lib/volunteerSort";
 import type { Campus, Profile } from "@/types/profile";
@@ -41,7 +42,14 @@ const COLUMNS: { key: VolunteerSortKey; label: string }[] = [
 const secondaryButton =
   "flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#CBD2D9] bg-white px-4 py-2 text-[13.5px] font-semibold text-[#5B7185] transition-colors hover:border-brand-navy/30 disabled:cursor-not-allowed disabled:opacity-40";
 
-export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
+export function VolunteersPageClient({
+  isAdmin,
+  exportTeams,
+}: {
+  isAdmin: boolean;
+  // Teams whose members may be exported ("all" for admins).
+  exportTeams: "all" | string[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -142,9 +150,17 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
     void refreshOptions();
   }
 
+  const exportable =
+    exportTeams === "all"
+      ? volunteers
+      : volunteers
+          .map((v) => ({ ...v, teams: teamsWithin(v.teams, exportTeams) }))
+          .filter((v) => v.teams.length > 0);
+  const mayExport = exportTeams === "all" || exportTeams.length > 0;
+
   function handleExport() {
-    if (volunteers.length === 0) return;
-    const csv = toCsv(volunteersToExportRows(volunteers, teams), VOLUNTEER_EXPORT_COLUMNS);
+    if (exportable.length === 0) return;
+    const csv = toCsv(volunteersToExportRows(exportable, teams), VOLUNTEER_EXPORT_COLUMNS);
     downloadCsv(`volunteers-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   }
 
@@ -162,15 +178,17 @@ export function VolunteersPageClient({ isAdmin }: { isAdmin: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={volunteers.length === 0}
-            className={secondaryButton}
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </button>
+          {mayExport && (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exportable.length === 0}
+              className={secondaryButton}
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+          )}
           {isAdmin && (
             <button
               type="button"

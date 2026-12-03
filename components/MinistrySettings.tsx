@@ -59,8 +59,8 @@ export function MinistrySettings() {
           Who each ministry&apos;s Team Leads and volunteers should be able to reach.
         </p>
         <p className="mt-3 rounded-[10px] border border-[#E6D9B8] bg-[#FBF6E9] px-4 py-2.5 text-[13px] text-[#7A5E1E]">
-          These settings are saved but not applied yet. Everyone keeps their current access until ministry limits are
-          switched on.
+          Changes apply right away to children, rosters and Sunday School reports. The adult-member directory, and
+          email for adult or own-team audiences, aren&apos;t available yet.
         </p>
       </div>
 

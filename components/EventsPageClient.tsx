@@ -97,9 +97,11 @@ function CalendarSyncControl() {
 export function EventsPageClient({
   role,
   isAdmin,
+  canViewClassReports,
 }: {
   role: Role;
   isAdmin: boolean;
+  canViewClassReports: boolean;
 }) {
   const [search, setSearch] = useState("");
   // Fetch from today onward — this surface is about now and upcoming.
@@ -163,6 +165,7 @@ export function EventsPageClient({
                     event={event}
                     highlighted
                     role={role}
+                    canViewClassReports={canViewClassReports}
                     now={now}
                   />
                 ))}
@@ -171,7 +174,7 @@ export function EventsPageClient({
           )}
 
           {upcoming.length > 0 && (
-            <EventAgenda events={upcoming} role={role} now={now} />
+            <EventAgenda events={upcoming} role={role} canViewClassReports={canViewClassReports} now={now} />
           )}
         </div>
       )}

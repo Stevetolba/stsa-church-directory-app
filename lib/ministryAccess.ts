@@ -42,6 +42,12 @@ export async function listMinistrySettings(names: string[]): Promise<MinistrySet
   });
 }
 
+// Settings for any ministry name: saved if an admin changed it, else default.
+export async function loadMinistryLookup(): Promise<(name: string) => MinistryAccess> {
+  const saved = await savedSettings();
+  return (name) => saved.get(ministryKey(name)) ?? defaultAccess(name);
+}
+
 export async function saveMinistrySetting(name: string, access: MinistryAccess, email: string): Promise<void> {
   const key = ministryKey(name);
   if (!isDbConfigured()) {

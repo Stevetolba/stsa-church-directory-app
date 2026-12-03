@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { getFromAddress } from "@/lib/email";
-import { can } from "@/lib/permissions";
+import { redirect } from "next/navigation";
+import { getScope } from "@/lib/viewerScope";
 import { ChildrenPageClient } from "@/components/ChildrenPageClient";
 
 export default async function ChildrenPage() {
@@ -11,18 +12,17 @@ export default async function ChildrenPage() {
     name: session?.user?.name ?? session?.user?.email ?? "Staff",
     email: session?.user?.email ?? "",
   };
-  // ADR-0014/0017/0033: emailing parents and exporting their contacts is for
-  // admin/staff and Team Leads — server-enforced in the API routes; this just
-  // hides entry points that would 403.
-  const canEmailParents = can(session?.user, "email.send");
-  const canExport = can(session?.user, "contacts.export");
+  // ADR-0036: view, email and export follow the person's ministries —
+  // server-enforced in the API routes; this just hides what would 403.
+  const scope = await getScope(session?.user);
+  if (session?.user && !scope.childrenView) redirect("/");
 
   return (
     <ChildrenPageClient
       user={user}
       fromAddress={getFromAddress()}
-      canEmailParents={canEmailParents}
-      canExport={canExport}
+      canEmailParents={scope.childrenEmail}
+      canExport={scope.childrenExport}
     />
   );
 }
