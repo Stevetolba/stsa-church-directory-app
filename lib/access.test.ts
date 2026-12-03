@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { canContactParents, deriveAccess } from "./access";
+import { deriveAccess } from "./access";
 import {
   requireAdmin,
   requireCanEmailChildren,
@@ -48,11 +48,6 @@ describe("route guards by tier", () => {
     expect(await allowed(requireVolunteerRosterAccess)).toEqual(["admin", "lead"]);
     expect(await allowed(() => requireReportAccess(sundaySchool, "x"))).toEqual(["admin", "lead", "volunteer"]);
     expect(await allowed(() => requireReportAccess("other-series", "x"))).toEqual(["admin"]);
-  });
-
-  it("lets only admin and Team Lead contact parents", () => {
-    expect((Object.keys(USERS) as Who[]).filter((w) => canContactParents(USERS[w]))).toEqual(["admin", "lead"]);
-    expect(canContactParents(undefined)).toBe(false);
   });
 });
 

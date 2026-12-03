@@ -1,5 +1,5 @@
-// Pure permission rules, kept free of auth/Subsplash imports so they're
-// testable and usable from both guards and server components.
+// Which tier a person's Subsplash fields give them. What a tier may do is in
+// lib/permissions.ts.
 
 import type { Role } from "@/types/auth";
 import type { DirectoryRole } from "@/types/profile";
@@ -17,12 +17,4 @@ export function deriveAccess(resolved: { hasAccess: boolean; role?: DirectoryRol
   if (role === "Team Lead") return { role: "volunteer", canEmailChildren: true };
   if (role === "Learner" && !hasAccess) return { role: "learner", canEmailChildren: false };
   return hasAccess ? { role: "volunteer", canEmailChildren: false } : null;
-}
-
-// Who may email parents or export their contact details: admin/staff, plus
-// a Team Lead.
-export function canContactParents(user: { role?: Role; canEmailChildren?: boolean } | undefined): boolean {
-  if (!user) return false;
-  if (user.role === "admin" || user.role === "staff") return true;
-  return user.role === "volunteer" && !!user.canEmailChildren;
 }

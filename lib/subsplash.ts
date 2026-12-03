@@ -1172,6 +1172,7 @@ export type EmailProfileResolution = {
   id?: string;
   hasAccess: boolean;
   role?: DirectoryRole;
+  teams?: string[];
 };
 
 const DIRECTORY_ROLE_PRIORITY: DirectoryRole[] = ["Admin", "Team Lead", "Learner", "Volunteer"];
@@ -1185,7 +1186,7 @@ function directoryRoleRank(role: DirectoryRole | undefined): number {
 // Preference: has DirectoryAccess (highest DirectoryRole among those); else
 // highest DirectoryRole; else the first candidate (id only, no access).
 export function pickProfileForEmail(
-  candidates: { id: string; hasAccess: boolean; role?: DirectoryRole }[]
+  candidates: { id: string; hasAccess: boolean; role?: DirectoryRole; teams?: string[] }[]
 ): EmailProfileResolution {
   if (candidates.length === 0) return { hasAccess: false };
   const sorted = [...candidates].sort((a, b) => {
@@ -1195,7 +1196,7 @@ export function pickProfileForEmail(
   const best = sorted[0];
   // No access and no role on any profile: still return an id for training
   // progress keying, but nothing that grants sign-in.
-  return { id: best.id, hasAccess: best.hasAccess, role: best.role };
+  return { id: best.id, hasAccess: best.hasAccess, role: best.role, teams: best.teams };
 }
 
 // One Subsplash lookup per call. Fails closed (no access, no role, no id) on
@@ -1220,6 +1221,7 @@ export async function lookupProfileByEmail(email: string): Promise<EmailProfileR
         .filter((p) => p.email?.toLowerCase() === needle)
         .map((p) => ({
           id: p.id,
+          teams: p.teams,
           hasAccess: !!p.custom_fields?.some(
             (f) => f.label.trim().toLowerCase() === ACCESS_FIELD_NAME && isAccessValueGranted(f.value)
           ),
@@ -1241,6 +1243,7 @@ export async function lookupProfileByEmail(email: string): Promise<EmailProfileR
       .filter((raw) => !raw.status || raw.status.toLowerCase() === "active")
       .map((raw) => ({
         id: raw.id,
+        teams: extractTeams(raw.custom_fields),
         hasAccess: extractDirectoryAccess(raw.custom_fields),
         role: extractDirectoryRole(raw.custom_fields),
       }))

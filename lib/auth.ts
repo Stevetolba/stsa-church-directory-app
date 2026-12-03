@@ -126,6 +126,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!access) return null; // ends the session
         token.role = access.role;
         token.canEmailChildren = access.canEmailChildren;
+        token.ministries = latest.teams ?? [];
         return token;
       }
 
@@ -135,6 +136,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // sign-in for roles that don't need it.
       const resolved = await resolveProfileByEmail(token.email);
       token.profileId = resolved.id;
+      token.ministries = resolved.teams ?? [];
 
       const baseRole = resolveRole(token.email);
       if (baseRole !== "volunteer") {
@@ -157,6 +159,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.role = role;
       }
       session.user.canEmailChildren = !!token.canEmailChildren;
+      session.user.ministries = (token.ministries as string[] | undefined) ?? [];
       session.user.profileId = token.profileId as string | undefined;
       return session;
     },

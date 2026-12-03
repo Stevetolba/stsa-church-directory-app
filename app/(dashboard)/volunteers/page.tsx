@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { VolunteersPageClient } from "@/components/VolunteersPageClient";
 
 // Admins/staff and Team Leads can read the roster; only admins can change it.
@@ -9,7 +10,7 @@ import { VolunteersPageClient } from "@/components/VolunteersPageClient";
 export default async function VolunteersPage() {
   const session = await auth();
   const role = session?.user?.role;
-  const allowed = role === "admin" || role === "staff" || (role === "volunteer" && !!session?.user?.canEmailChildren);
+  const allowed = can(session?.user, "roster.view");
   if (!allowed) redirect("/children");
 
   return <VolunteersPageClient isAdmin={role === "admin"} />;

@@ -279,6 +279,14 @@ describe("profile lookups resolve by email alone (ADR-0027)", () => {
 });
 
 describe("pickProfileForEmail", () => {
+  it("returns the chosen profile's ministry teams", () => {
+    const picked = pickProfileForEmail([
+      { id: "child", hasAccess: false, teams: ["Youth Choir"] },
+      { id: "parent", hasAccess: true, teams: ["Ushers"] },
+    ]);
+    expect(picked.teams).toEqual(["Ushers"]);
+  });
+
   it("prefers the access holder, then the highest role", () => {
     expect(
       pickProfileForEmail([
