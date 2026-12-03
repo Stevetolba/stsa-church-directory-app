@@ -16,6 +16,7 @@ import {
   Home,
   LogOut,
   Menu,
+  Network,
   Settings2,
   Users,
   X,
@@ -68,6 +69,7 @@ const NAV_ITEMS: Array<{
   },
   { href: "/settings/training", label: "Manage Training", icon: Settings2, roles: ["admin"] },
   { href: "/settings/household-updates", label: "Household Updates", icon: ClipboardCheck, roles: ["admin"] },
+  { href: "/settings/ministries", label: "Ministry Access", icon: Network, roles: ["admin"] },
   { href: "/settings/activity", label: "Activity Log", icon: History, roles: ["admin"] },
 ];
 
