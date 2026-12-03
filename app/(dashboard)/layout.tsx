@@ -23,6 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           canEmailChildren: session.user.canEmailChildren,
           showChildren: scope.childrenView,
           showRoster: hasRoster(scope),
+          showAdults: scope.adultView,
         }}
       />
       <main className="min-w-0 flex-1 px-4 pb-10 pt-6 sm:px-6 lg:px-11 lg:pb-[60px] lg:pt-9">

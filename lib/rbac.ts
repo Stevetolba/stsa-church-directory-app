@@ -7,7 +7,7 @@ import { recordAccessEvent } from "./accessLog";
 import { isSundaySchoolSeriesId } from "./reportAccess";
 import { can } from "./permissions";
 import { getScope } from "./viewerScope";
-import { hasRoster } from "./ministryScope";
+import { canEmailAnyTeam, hasRoster, type Scope } from "./ministryScope";
 import type { Role } from "@/types/auth";
 
 export async function requireAdmin(): Promise<NextResponse | null> {
@@ -123,6 +123,30 @@ export async function requireVolunteerRosterAccess(): Promise<NextResponse | nul
   });
   return null;
 }
+
+// ADR-0037: guards for the adult-member directory and the two sends it and
+// the volunteer roster offer. Which team may be emailed is checked by the route.
+async function requireScope(allowed: (scope: Scope) => boolean, resource: string): Promise<NextResponse | null> {
+  const session = await auth();
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!allowed(await getScope(session.user))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  await recordAccessEvent({
+    email: session.user.email ?? "unknown",
+    name: session.user.name ?? null,
+    role: session.user.role,
+    eventType: "directory_read",
+    resource,
+  });
+  return null;
+}
+
+export const requireAdultDirectory = () => requireScope((s) => s.adultView, "adult-directory");
+export const requireCanEmailAdults = () => requireScope((s) => s.adultEmail, "adult-directory-email");
+export const requireCanEmailTeams = () => requireScope(canEmailAnyTeam, "team-email");
 
 export interface SignedInActor {
   email: string;

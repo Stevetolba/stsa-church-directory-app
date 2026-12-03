@@ -10,6 +10,7 @@ import {
   Cake,
   CalendarCheck,
   ClipboardCheck,
+  Contact,
   GraduationCap,
   HeartHandshake,
   History,
@@ -44,7 +45,7 @@ const NAV_ITEMS: Array<{
   roles: Role[];
   // A "volunteer"-tier user only sees this item when their ministries give
   // them that access (ADR-0036).
-  needs?: "showChildren" | "showRoster";
+  needs?: "showChildren" | "showRoster" | "showAdults";
 }> = [
   { href: "/people", label: "People", icon: Users, roles: ["admin", "staff"] },
   { href: "/households", label: "Households", icon: Home, roles: ["admin", "staff"] },
@@ -56,6 +57,8 @@ const NAV_ITEMS: Array<{
     roles: ["admin", "staff", "volunteer"],
     needs: "showChildren",
   },
+  // ADR-0037: admins already have People, so only others get this one.
+  { href: "/directory", label: "Member Directory", icon: Contact, roles: ["volunteer"], needs: "showAdults" },
   {
     href: "/volunteers",
     label: "Volunteers",
@@ -93,6 +96,7 @@ interface SidebarUser {
   canEmailChildren?: boolean;
   showChildren: boolean;
   showRoster: boolean;
+  showAdults: boolean;
 }
 
 function initialsOf(name: string): string {

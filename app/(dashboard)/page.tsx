@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Baby, Cake, CalendarCheck, Home, Search, Users } from "lucide-react";
+import { Baby, Cake, CalendarCheck, Contact, Home, Search, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
@@ -37,8 +37,10 @@ export default async function DashboardPage() {
 
   if (session?.user?.role === "volunteer") {
     const scope = await getScope(session.user);
-    if (!scope.childrenView) return <TeamDashboard name={name} showRoster={hasRoster(scope)} />;
-    return <VolunteerDashboard name={name} />;
+    if (!scope.childrenView) {
+      return <TeamDashboard name={name} showRoster={hasRoster(scope)} showAdults={scope.adultView} />;
+    }
+    return <VolunteerDashboard name={name} showAdults={scope.adultView} />;
   }
   return <StaffDashboard name={name} role={session?.user?.role ?? "staff"} />;
 }
@@ -113,11 +115,20 @@ function StaffDashboard({ name, role }: { name: string | null; role: Role }) {
 
 // ADR-0036: a volunteer outside the children's ministries gets no directory
 // data here, only links to what they can open.
-function TeamDashboard({ name, showRoster }: { name: string | null; showRoster: boolean }) {
+function TeamDashboard({
+  name,
+  showRoster,
+  showAdults,
+}: {
+  name: string | null;
+  showRoster: boolean;
+  showAdults: boolean;
+}) {
   return (
     <div>
       <h1 className="font-heading text-3xl font-semibold text-brand-navy">Welcome, {firstNameOf(name)}</h1>
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {showAdults && <MemberDirectoryCard />}
         {showRoster && (
           <ActionCard href="/volunteers" icon={Users} title="Your Team" description="See who serves with you." />
         )}
@@ -127,8 +138,19 @@ function TeamDashboard({ name, showRoster }: { name: string | null; showRoster: 
   );
 }
 
+function MemberDirectoryCard() {
+  return (
+    <ActionCard
+      href="/directory"
+      icon={Contact}
+      title="Member Directory"
+      description="Find adult members' phone and email."
+    />
+  );
+}
+
 // Same not-async, stream-the-heavy-parts approach as StaffDashboard above.
-function VolunteerDashboard({ name }: { name: string | null }) {
+function VolunteerDashboard({ name, showAdults }: { name: string | null; showAdults: boolean }) {
   const now = new Date();
   // searchChildren defaults to memberType "Child" — the same child-bearing-
   // household scoping the /children page and ADR-0011's volunteer visibility
@@ -169,6 +191,7 @@ function VolunteerDashboard({ name }: { name: string | null }) {
           title="Browse Children and Youth"
           description="Search and view children and youth profiles."
         />
+        {showAdults && <MemberDirectoryCard />}
       </div>
     </div>
   );

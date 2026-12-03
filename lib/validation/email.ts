@@ -109,3 +109,16 @@ export const emailAbsenteesSchema = z
   .refine(attachmentsWithinLimit, ATTACHMENTS_REFINE_OPTIONS);
 
 export type EmailAbsenteesValues = z.infer<typeof emailAbsenteesSchema>;
+
+// ADR-0037: the adult-member directory's filters, and one team's name.
+export const emailDirectorySchema = z
+  .object({
+    ...baseEmailFields,
+    search: z.string().trim().max(200, "Too long").optional().or(z.literal("")),
+    campus: z.array(z.enum(["Arlington", "Leesburg"])).optional(),
+  })
+  .refine(attachmentsWithinLimit, ATTACHMENTS_REFINE_OPTIONS);
+
+export const emailTeamSchema = z
+  .object({ ...baseEmailFields, team: z.string().trim().min(1, "Pick a team").max(200, "Too long") })
+  .refine(attachmentsWithinLimit, ATTACHMENTS_REFINE_OPTIONS);

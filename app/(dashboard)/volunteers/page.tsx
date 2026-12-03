@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { getFromAddress } from "@/lib/email";
 import { getScope } from "@/lib/viewerScope";
 import { hasRoster } from "@/lib/ministryScope";
 import { VolunteersPageClient } from "@/components/VolunteersPageClient";
@@ -13,6 +14,15 @@ export default async function VolunteersPage() {
   if (!hasRoster(scope)) redirect("/");
 
   return (
-    <VolunteersPageClient isAdmin={session?.user?.role === "admin"} exportTeams={scope.rosterExportTeams} />
+    <VolunteersPageClient
+      isAdmin={session?.user?.role === "admin"}
+      exportTeams={scope.rosterExportTeams}
+      emailTeams={scope.emailTeams}
+      user={{
+        name: session?.user?.name ?? session?.user?.email ?? "Staff",
+        email: session?.user?.email ?? "",
+      }}
+      fromAddress={getFromAddress()}
+    />
   );
 }

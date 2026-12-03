@@ -12,6 +12,10 @@ describe("computeScope with the default settings", () => {
       childrenView: true,
       childrenEmail: true,
       childrenExport: true,
+      adultView: false,
+      adultEmail: false,
+      adultExport: false,
+      emailTeams: [],
       rosterTeams: ["KATW"],
       rosterExportTeams: ["KATW"],
     });
@@ -22,6 +26,10 @@ describe("computeScope with the default settings", () => {
       childrenView: true,
       childrenEmail: false,
       childrenExport: false,
+      adultView: false,
+      adultEmail: false,
+      adultExport: false,
+      emailTeams: [],
       rosterTeams: [],
       rosterExportTeams: [],
     });
@@ -73,6 +81,45 @@ describe("computeScope with saved settings", () => {
       childrenEmail: false,
       childrenExport: false,
     });
+  });
+});
+
+describe("adult and own-team audiences", () => {
+  const settings = (audience: MinistryAccess["audience"], on: boolean) => (): MinistryAccess => ({
+    audience,
+    leadEmail: on,
+    leadExport: on,
+    volunteerView: true,
+  });
+
+  it("opens the adult directory to a ministry set to adult members", () => {
+    expect(scope(volunteer("Ushers"), settings("adult_members", true))).toMatchObject({
+      adultView: true,
+      adultEmail: false,
+      adultExport: false,
+      childrenView: false,
+      emailTeams: [],
+    });
+    expect(scope(lead("Ushers"), settings("adult_members", true))).toMatchObject({
+      adultView: true,
+      adultEmail: true,
+      adultExport: true,
+      emailTeams: [],
+    });
+    expect(scope(lead("Ushers"), settings("adult_members", false))).toMatchObject({
+      adultView: true,
+      adultEmail: false,
+      adultExport: false,
+    });
+  });
+
+  it("lets only a switched-on Team Lead email their own team", () => {
+    expect(scope(lead("Choir")).emailTeams).toEqual([]);
+    expect(scope(lead("Choir"), settings("team_only", true))).toMatchObject({
+      adultView: false,
+      emailTeams: ["Choir"],
+    });
+    expect(scope(volunteer("Choir"), settings("team_only", true)).emailTeams).toEqual([]);
   });
 });
 

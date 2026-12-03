@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp, Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { ComposeEmailDialog } from "@/components/ComposeEmailDialog";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/EmptyState";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
@@ -45,10 +46,17 @@ const secondaryButton =
 export function VolunteersPageClient({
   isAdmin,
   exportTeams,
+  emailTeams,
+  user,
+  fromAddress,
 }: {
   isAdmin: boolean;
   // Teams whose members may be exported ("all" for admins).
   exportTeams: "all" | string[];
+  // Teams the person may email ("all" for admins).
+  emailTeams: "all" | string[];
+  user: { name: string; email: string };
+  fromAddress: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -105,6 +113,8 @@ export function VolunteersPageClient({
 
   const [editing, setEditing] = useState<VolunteerRow | null>(null);
   const [adding, setAdding] = useState(false);
+  const [emailingTeam, setEmailingTeam] = useState<string | null>(null);
+  const teamsToEmail = emailTeams === "all" ? options.teams : emailTeams;
 
   // Subsplash's profile list can lag a moment behind a save, so refetching
   // right after one can return the old roster. Instead, apply the saved
@@ -178,6 +188,21 @@ export function VolunteersPageClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {teamsToEmail.length > 0 && (
+            <select
+              aria-label="Email a team"
+              value=""
+              onChange={(e) => setEmailingTeam(e.target.value || null)}
+              className={secondaryButton}
+            >
+              <option value="">Email a team…</option>
+              {teamsToEmail.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          )}
           {mayExport && (
             <button
               type="button"
@@ -341,6 +366,19 @@ export function VolunteersPageClient({
             </tbody>
           </table>
         </div>
+      )}
+
+      {emailingTeam && (
+        <ComposeEmailDialog
+          title={`Email ${emailingTeam}`}
+          description={`Sends to everyone serving on ${emailingTeam}, whatever filters are set.`}
+          endpoint="/api/volunteers/email"
+          countQuery={`team=${encodeURIComponent(emailingTeam)}`}
+          payload={{ team: emailingTeam }}
+          user={user}
+          fromAddress={fromAddress}
+          onClose={() => setEmailingTeam(null)}
+        />
       )}
 
       {isAdmin && (adding || editing) && (

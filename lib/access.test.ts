@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deriveAccess } from "./access";
 import {
   requireAdmin,
+  requireAdultDirectory,
+  requireCanEmailAdults,
+  requireCanEmailTeams,
   requireCanEmailChildren,
   requireReportAccess,
   requireStaffOrAdmin,
   requireVolunteerRosterAccess,
 } from "./rbac";
+import { saveMinistrySetting } from "./ministryAccess";
 import { SUNDAY_SCHOOL_SERIES_BY_CAMPUS } from "./reportAccess";
 
 const session = vi.hoisted(() => ({ current: null as unknown }));
@@ -49,6 +53,23 @@ describe("route guards by tier", () => {
     expect(await allowed(requireVolunteerRosterAccess)).toEqual(["admin", "lead", "choirLead"]);
     expect(await allowed(() => requireReportAccess(sundaySchool, "x"))).toEqual(["admin", "lead", "volunteer"]);
     expect(await allowed(() => requireReportAccess("other-series", "x"))).toEqual(["admin"]);
+  });
+
+  it("keeps adult and team email closed until a ministry is set up for them", async () => {
+    expect(await allowed(requireAdultDirectory)).toEqual(["admin"]);
+    expect(await allowed(requireCanEmailAdults)).toEqual(["admin"]);
+    expect(await allowed(requireCanEmailTeams)).toEqual(["admin"]);
+
+    const open = { leadEmail: true, leadExport: false, volunteerView: true };
+    await saveMinistrySetting("Choir", { audience: "adult_members", ...open }, "a@example.test");
+    expect(await allowed(requireAdultDirectory)).toEqual(["admin", "choirLead"]);
+    expect(await allowed(requireCanEmailAdults)).toEqual(["admin", "choirLead"]);
+    expect(await allowed(requireCanEmailTeams)).toEqual(["admin"]);
+
+    await saveMinistrySetting("Choir", { audience: "team_only", ...open }, "a@example.test");
+    expect(await allowed(requireAdultDirectory)).toEqual(["admin"]);
+    expect(await allowed(requireCanEmailTeams)).toEqual(["admin", "choirLead"]);
+    globalThis.__ministryAccessStore = undefined;
   });
 });
 

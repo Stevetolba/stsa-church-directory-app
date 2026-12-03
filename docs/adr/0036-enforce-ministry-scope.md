@@ -23,4 +23,4 @@ Ministries beyond Children and Youth need the directory, so being a volunteer ca
 - Tag people with their ministry in Subsplash, or they lose access.
 - `scripts/ministry-access-impact.ts` lists who is affected before deploying.
 - The weekly Sunday School email still goes to every campus Team Lead, whatever their ministry.
-- The "Adult members" audience and email for adult or own-team audiences are not built yet.
+- The "Adult members" audience and email for adult or own-team audiences came in ADR-0037.
