@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 import { Baby, Cake, CalendarCheck, Home, Search, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
+import { hasRoster } from "@/lib/ministryScope";
 import {
   FULL_ROSTER_PAGE_SIZE,
   listHouseholds,
@@ -34,6 +36,8 @@ export default async function DashboardPage() {
   const name = session?.user?.name ?? null;
 
   if (session?.user?.role === "volunteer") {
+    const scope = await getScope(session.user);
+    if (!scope.childrenView) return <TeamDashboard name={name} showRoster={hasRoster(scope)} />;
     return <VolunteerDashboard name={name} />;
   }
   return <StaffDashboard name={name} role={session?.user?.role ?? "staff"} />;
@@ -102,6 +106,22 @@ function StaffDashboard({ name, role }: { name: string | null; role: Role }) {
           title="Browse Households"
           description="View families and household groupings."
         />
+      </div>
+    </div>
+  );
+}
+
+// ADR-0036: a volunteer outside the children's ministries gets no directory
+// data here, only links to what they can open.
+function TeamDashboard({ name, showRoster }: { name: string | null; showRoster: boolean }) {
+  return (
+    <div>
+      <h1 className="font-heading text-3xl font-semibold text-brand-navy">Welcome, {firstNameOf(name)}</h1>
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {showRoster && (
+          <ActionCard href="/volunteers" icon={Users} title="Your Team" description="See who serves with you." />
+        )}
+        <ActionCard href="/events" icon={CalendarCheck} title="Events" description="See what's coming up." />
       </div>
     </div>
   );

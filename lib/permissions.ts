@@ -55,19 +55,9 @@ export function tierOf(user: PermissionUser | undefined): Tier | null {
   }
 }
 
-// With a `ministry`, also requires the person to belong to it (admins don't
-// need to). No route passes one yet — enforcement by ministry comes with the
-// per-ministry settings.
-export function can(user: PermissionUser | undefined, capability: Capability, ministry?: string): boolean {
+// What a tier may do at most. Which families and rosters a Team Lead or
+// volunteer actually reaches depends on their ministries (lib/ministryScope.ts).
+export function can(user: PermissionUser | undefined, capability: Capability): boolean {
   const tier = tierOf(user);
-  if (!tier || !GRANTS[tier].has(capability)) return false;
-  if (ministry === undefined || tier === "admin") return true;
-  return !!user?.ministries?.includes(ministry);
-}
-
-// Which ministries a capability reaches: "all" for admins, the person's own
-// for anyone else who holds it, none otherwise.
-export function scopeFor(user: PermissionUser | undefined, capability: Capability): "all" | string[] {
-  if (!can(user, capability)) return [];
-  return tierOf(user) === "admin" ? "all" : (user?.ministries ?? []);
+  return !!tier && GRANTS[tier].has(capability);
 }

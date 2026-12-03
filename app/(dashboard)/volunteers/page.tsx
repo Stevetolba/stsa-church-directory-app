@@ -1,17 +1,18 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { can } from "@/lib/permissions";
+import { getScope } from "@/lib/viewerScope";
+import { hasRoster } from "@/lib/ministryScope";
 import { VolunteersPageClient } from "@/components/VolunteersPageClient";
 
-// Admins/staff and Team Leads can read the roster; only admins can change it.
-// Both are re-enforced server-side by the /api/volunteers routes
-// (requireVolunteerRosterAccess / requireAdmin) — this redirect just keeps
-// everyone else from landing on an empty page.
+// Admins read and change the whole roster; others read their own ministries'
+// (ADR-0036). Re-enforced by the /api/volunteers routes — this redirect just
+// keeps everyone else from landing on an empty page.
 export default async function VolunteersPage() {
   const session = await auth();
-  const role = session?.user?.role;
-  const allowed = can(session?.user, "roster.view");
-  if (!allowed) redirect("/children");
+  const scope = await getScope(session?.user);
+  if (!hasRoster(scope)) redirect("/");
 
-  return <VolunteersPageClient isAdmin={role === "admin"} />;
+  return (
+    <VolunteersPageClient isAdmin={session?.user?.role === "admin"} exportTeams={scope.rosterExportTeams} />
+  );
 }

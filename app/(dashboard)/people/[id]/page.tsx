@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Mail, MapPin, Phone, Pencil } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
 import { getHousehold, getProfile, profileVisibleToVolunteer } from "@/lib/subsplash";
 import { avatarTintForId, initialsOf } from "@/lib/avatar";
 import { formatDate } from "@/lib/utils";
@@ -48,7 +49,7 @@ export default async function PersonDetailPage({ params }: { params: { id: strin
   // (people who share a child-bearing household). Anyone else redirects back
   // to the children directory rather than leaking that the profile exists.
   const isVolunteer = session?.user.role === "volunteer";
-  if (isVolunteer && !(await profileVisibleToVolunteer(profile.id))) {
+  if (isVolunteer && !((await getScope(session.user)).childrenView && (await profileVisibleToVolunteer(profile.id)))) {
     redirect("/children");
   }
 

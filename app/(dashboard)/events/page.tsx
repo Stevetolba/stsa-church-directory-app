@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
 import { EventsPageClient } from "@/components/EventsPageClient";
 
 export default async function EventsPage() {
@@ -13,5 +14,7 @@ export default async function EventsPage() {
   // Google Calendar sync (ADR-0022) writes to a shared public calendar, so
   // it's admin-only, same as the attendance CSV upload button.
   const isAdmin = role === "admin";
-  return <EventsPageClient role={role} isAdmin={isAdmin} />;
+  // Sunday School report links follow children access (ADR-0036).
+  const { childrenView } = await getScope(session?.user);
+  return <EventsPageClient role={role} isAdmin={isAdmin} canViewClassReports={childrenView} />;
 }

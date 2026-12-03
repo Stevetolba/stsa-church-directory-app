@@ -11,10 +11,12 @@ import { EventCard } from "@/components/EventCard";
 export function EventAgenda({
   events,
   role = "volunteer",
+  canViewClassReports = false,
   now = new Date(),
 }: {
   events: AppEvent[];
   role?: Role;
+  canViewClassReports?: boolean;
   now?: Date;
 }) {
   const groups = groupEventsByDate(events, churchToday(now));
@@ -28,7 +30,13 @@ export function EventAgenda({
           </div>
           <div className="flex flex-col gap-2.5">
             {group.events.map((event) => (
-              <EventCard key={event.id} event={event} role={role} now={now} />
+              <EventCard
+                key={event.id}
+                event={event}
+                role={role}
+                canViewClassReports={canViewClassReports}
+                now={now}
+              />
             ))}
           </div>
         </div>

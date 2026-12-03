@@ -15,9 +15,10 @@ vi.mock("./accessLog", () => ({ recordAccessEvent: async () => {} }));
 
 const USERS = {
   admin: { role: "admin", canEmailChildren: false },
-  lead: { role: "volunteer", canEmailChildren: true },
-  volunteer: { role: "volunteer", canEmailChildren: false },
-  learner: { role: "learner", canEmailChildren: false },
+  lead: { role: "volunteer", canEmailChildren: true, ministries: ["KATW"] },
+  volunteer: { role: "volunteer", canEmailChildren: false, ministries: ["KATW"] },
+  choirLead: { role: "volunteer", canEmailChildren: true, ministries: ["Choir"] },
+  learner: { role: "learner", canEmailChildren: false, ministries: ["KATW"] },
 } as const;
 type Who = keyof typeof USERS;
 
@@ -45,7 +46,7 @@ describe("route guards by tier", () => {
     expect(await allowed(requireAdmin)).toEqual(["admin"]);
     expect(await allowed(() => requireStaffOrAdmin("x"))).toEqual(["admin"]);
     expect(await allowed(requireCanEmailChildren)).toEqual(["admin", "lead"]);
-    expect(await allowed(requireVolunteerRosterAccess)).toEqual(["admin", "lead"]);
+    expect(await allowed(requireVolunteerRosterAccess)).toEqual(["admin", "lead", "choirLead"]);
     expect(await allowed(() => requireReportAccess(sundaySchool, "x"))).toEqual(["admin", "lead", "volunteer"]);
     expect(await allowed(() => requireReportAccess("other-series", "x"))).toEqual(["admin"]);
   });

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
-import { can } from "@/lib/permissions";
+import { getScope } from "@/lib/viewerScope";
 import { getProfile, profileVisibleToVolunteer, updateProfile } from "@/lib/subsplash";
 import { updateCareNotesSchema } from "@/lib/validation/profile";
 
@@ -15,7 +15,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!can(session.user, "children.view")) {
+  if (!(await getScope(session.user)).childrenView) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
-import { can } from "@/lib/permissions";
+import { getScope } from "@/lib/viewerScope";
 import { getEvent } from "@/lib/events";
 import { profileVisibleToVolunteer } from "@/lib/subsplash";
 import { listCheckIns, summarize } from "@/lib/attendance";
@@ -16,12 +16,15 @@ import type { Role } from "@/types/auth";
 interface Actor {
   email: string;
   role: Role;
+  canEmailChildren: boolean;
+  ministries: string[];
 }
 
 async function getActor(): Promise<Actor | null> {
   const session = await auth();
   if (!session?.user?.email) return null;
-  return { email: session.user.email, role: session.user.role };
+  const { email, role, canEmailChildren, ministries } = session.user;
+  return { email, role, canEmailChildren, ministries };
 }
 
 // A volunteer may see a record only if it's a guest or visible to them.
@@ -35,7 +38,7 @@ async function volunteerMayView(actor: Actor, profileId: string, isGuest: boolea
 export async function GET(request: NextRequest) {
   const actor = await getActor();
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!can(actor, "children.view")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!(await getScope(actor)).childrenView) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const eventId = new URL(request.url).searchParams.get("eventId");
   if (!eventId) return NextResponse.json({ error: "eventId is required" }, { status: 400 });

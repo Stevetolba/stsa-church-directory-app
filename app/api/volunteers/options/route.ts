@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { getScope } from "@/lib/viewerScope";
+import { teamsWithin } from "@/lib/ministryScope";
 import { requireVolunteerRosterAccess } from "@/lib/rbac";
 import { getVolunteerFieldOptions } from "@/lib/subsplash";
 
@@ -7,5 +10,7 @@ import { getVolunteerFieldOptions } from "@/lib/subsplash";
 export async function GET() {
   const forbidden = await requireVolunteerRosterAccess();
   if (forbidden) return forbidden;
-  return NextResponse.json(await getVolunteerFieldOptions());
+  const options = await getVolunteerFieldOptions();
+  const { rosterTeams } = await getScope((await auth())?.user);
+  return NextResponse.json({ ...options, teams: teamsWithin(options.teams, rosterTeams) });
 }
