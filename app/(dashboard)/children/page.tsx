@@ -23,6 +23,7 @@ export default async function ChildrenPage() {
       fromAddress={getFromAddress()}
       canEmailParents={scope.childrenEmail}
       canExport={scope.childrenExport}
+      isAdmin={session?.user?.role === "admin"}
     />
   );
 }

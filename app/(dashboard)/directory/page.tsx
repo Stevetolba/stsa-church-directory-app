@@ -20,6 +20,7 @@ export default async function DirectoryPage() {
       fromAddress={getFromAddress()}
       canEmail={scope.adultEmail}
       canExport={scope.adultExport}
+      isAdmin={session?.user?.role === "admin"}
     />
   );
 }

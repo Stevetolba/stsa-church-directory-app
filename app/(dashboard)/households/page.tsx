@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Download, Home } from "lucide-react";
 import { toast } from "sonner";
+import { AdminActions } from "@/components/AdminActions";
 import { SearchBar } from "@/components/SearchBar";
 import { HouseholdCard } from "@/components/HouseholdCard";
 import { HouseholdCardSkeleton } from "@/components/HouseholdCardSkeleton";
@@ -140,24 +141,29 @@ export default function HouseholdsPage() {
     childrenMode !== null;
   const [isExporting, setIsExporting] = useState(false);
 
+  // Every household matching the filters, not just the visible page.
+  async function fetchFiltered(): Promise<HouseholdSearchResult["households"]> {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    status.forEach((s) => params.append("status", s));
+    campus.forEach((c) => params.append("campus", c));
+    if (gradeFrom !== undefined) params.set("gradeFrom", String(gradeFrom));
+    if (gradeTo !== undefined) params.set("gradeTo", String(gradeTo));
+    if (childrenMode) params.set("childrenMode", childrenMode);
+    params.set("pageSize", String(SHOW_ALL_PAGE_SIZE));
+    const res = await fetch(`/api/households?${params.toString()}`);
+    if (!res.ok) throw new Error(`Could not load households: ${res.status}`);
+    const result: HouseholdSearchResult = await res.json();
+    return result.households;
+  }
+
   // Exports the currently filtered set of households (not just the visible
   // page), grouped by household name — gated on hasActiveFilter so a click
   // can't dump the whole directory, same rationale as the People page export.
   async function handleExport() {
     setIsExporting(true);
     try {
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      status.forEach((s) => params.append("status", s));
-      campus.forEach((c) => params.append("campus", c));
-      if (gradeFrom !== undefined) params.set("gradeFrom", String(gradeFrom));
-      if (gradeTo !== undefined) params.set("gradeTo", String(gradeTo));
-      if (childrenMode) params.set("childrenMode", childrenMode);
-      params.set("pageSize", String(SHOW_ALL_PAGE_SIZE));
-      const res = await fetch(`/api/households?${params.toString()}`);
-      if (!res.ok) throw new Error(`Export failed: ${res.status}`);
-      const result: HouseholdSearchResult = await res.json();
-      const csv = toCsv(householdsToExportRows(result.households), HOUSEHOLD_EXPORT_COLUMNS);
+      const csv = toCsv(householdsToExportRows(await fetchFiltered()), HOUSEHOLD_EXPORT_COLUMNS);
       downloadCsv(`households-export-${new Date().toISOString().slice(0, 10)}.csv`, csv);
     } catch {
       toast.error("Export failed. Please try again.");
@@ -250,6 +256,11 @@ export default function HouseholdsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {/* This page is admin-only (middleware). */}
+          <AdminActions
+            getProfileIds={async () => (await fetchFiltered()).flatMap((h) => (h.members ?? []).map((m) => m.id))}
+            disabledReason={hasActiveFilter ? undefined : "Apply a filter first"}
+          />
           <button
             type="button"
             onClick={handleExport}

@@ -122,3 +122,13 @@ export const emailDirectorySchema = z
 export const emailTeamSchema = z
   .object({ ...baseEmailFields, team: z.string().trim().min(1, "Pick a team").max(200, "Too long") })
   .refine(attachmentsWithinLimit, ATTACHMENTS_REFINE_OPTIONS);
+
+// ADR-0038: the people an admin's list is showing, by profile id. The server
+// looks up their addresses.
+const profileIds = z.array(z.string().min(1).max(100)).min(1, "No one to email").max(20000, "Too many people");
+
+export const adminRecipientsSchema = z.object({ profileIds });
+
+export const adminEmailSchema = z
+  .object({ ...baseEmailFields, profileIds })
+  .refine(attachmentsWithinLimit, ATTACHMENTS_REFINE_OPTIONS);

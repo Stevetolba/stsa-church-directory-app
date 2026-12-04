@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Download } from "lucide-react";
+import { actionButton, AdminActions } from "@/components/AdminActions";
 import { SearchBar } from "@/components/SearchBar";
 import { BirthdayAgenda } from "@/components/BirthdayAgenda";
 import { FilterPill } from "@/components/FilterPill";
 import { AddFilterMenu } from "@/components/AddFilterMenu";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
 import { usePeople } from "@/hooks/usePeople";
+import { downloadCsv, profileToExportRow, PROFILE_EXPORT_COLUMNS, toCsv } from "@/lib/csv";
 import { GRADE_LEVELS } from "@/lib/grades";
 import type { Campus, MemberStatus } from "@/types/profile";
 
@@ -160,7 +163,17 @@ export default function BirthdaysPage() {
 
   const profiles = data?.profiles ?? [];
   const total = data?.total ?? 0;
-  const withBirthday = profiles.filter((p) => p.date_of_birth).length;
+  const withBirthdays = profiles.filter((p) => p.date_of_birth);
+  const withBirthday = withBirthdays.length;
+  // Email and export need a filter, so one click can't take everyone.
+  const hasActiveFilter = !!search || status.length > 0 || campus.length > 0 || gradeFrom !== undefined || gradeTo !== undefined;
+  // Wait for the filtered result before acting on the list.
+  const disabledReason = !hasActiveFilter ? "Apply a filter first" : isLoading ? "Loading…" : undefined;
+
+  function handleExport() {
+    const csv = toCsv(withBirthdays.map(profileToExportRow), PROFILE_EXPORT_COLUMNS);
+    downloadCsv(`birthdays-export-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  }
 
   return (
     <div>
@@ -171,8 +184,22 @@ export default function BirthdaysPage() {
             {withBirthday} of {total} have a birthday on file
           </p>
         </div>
-        <div className="flex h-[34px] items-center rounded-full border border-[#C7E9F7] bg-[#E4F4FC] px-3 text-[12px] font-bold text-[#1B6E93]">
-          Staff only
+        <div className="flex flex-wrap items-center gap-3">
+          {/* This page is admin-only (middleware). */}
+          <AdminActions getProfileIds={async () => withBirthdays.map((p) => p.id)} disabledReason={disabledReason} />
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={!!disabledReason || withBirthday === 0}
+            title={disabledReason}
+            className={actionButton}
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <div className="flex h-[34px] items-center rounded-full border border-[#C7E9F7] bg-[#E4F4FC] px-3 text-[12px] font-bold text-[#1B6E93]">
+            Staff only
+          </div>
         </div>
       </div>
 

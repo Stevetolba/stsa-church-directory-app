@@ -48,6 +48,10 @@ export function InviteToTrainingDialog({
     try {
       const profileIds = await getProfileIds();
       if (profileIds.length === 0) throw new Error("No people to invite");
+      // invitationSchema's limit.
+      if (profileIds.length > 500) {
+        throw new Error(`That's ${profileIds.length} people. Narrow the filter to 500 or fewer.`);
+      }
       const r = (await sendJson("/api/admin/training/invitations", "POST", {
         profileIds,
         courseIds: selected,
