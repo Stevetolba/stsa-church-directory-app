@@ -17,7 +17,12 @@ export function isAdminEmail(email: string): boolean {
   return ADMIN_EMAILS.includes(email.toLowerCase());
 }
 
-function isWorkspaceEmail(email: string): boolean {
+// ADR-0039: the User Access page lists these people as admins it can't edit.
+export function listAdminEmails(): string[] {
+  return [...ADMIN_EMAILS];
+}
+
+export function isWorkspaceEmail(email: string): boolean {
   return !!WORKSPACE_DOMAIN && email.toLowerCase().endsWith(`@${WORKSPACE_DOMAIN}`);
 }
 
