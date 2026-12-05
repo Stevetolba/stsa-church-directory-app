@@ -1209,6 +1209,26 @@ export async function resolveProfileByEmail(email: string): Promise<EmailProfile
   }
 }
 
+// ADR-0039: every profile, for the User Access page (lib/userAccess.ts).
+export function listAllProfiles(): Promise<Profile[]> {
+  return allProfiles();
+}
+
+// ADR-0039: every active profile on one email, read live (not from the cached
+// roster) so an access change sees the fields as they are now. Throws on a
+// lookup failure: a caller changing access must not guess.
+export async function listProfilesByEmail(email: string): Promise<Profile[]> {
+  const needle = email.trim().toLowerCase();
+  if (!needle) return [];
+  if (USE_MOCK_DATA) return mockProfiles.filter((p) => p.email?.toLowerCase() === needle);
+  const data = await subsplashFetch<HalCollection<RawProfile>>(
+    `/people/v1/profiles?filter[email]=${encodeURIComponent(needle)}`
+  );
+  return data._embedded.profiles
+    .filter((raw) => !raw.status || raw.status.toLowerCase() === "active")
+    .map(mapProfile);
+}
+
 // Same lookup, but throws on failure so a caller can tell "no access" from
 // "couldn't check" (lib/sessionRefresh.ts).
 export async function lookupProfileByEmail(email: string): Promise<EmailProfileResolution> {

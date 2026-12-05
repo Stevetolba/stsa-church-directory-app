@@ -120,6 +120,13 @@
       "when": 1796327070516,
       "tag": "0016_ministry_access",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796487053774,
+      "tag": "0017_access_changed_event",
+      "breakpoints": true
     }
   ]
 }

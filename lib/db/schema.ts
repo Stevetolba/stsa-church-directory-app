@@ -158,7 +158,7 @@ export const accessEvents = pgTable(
     roleCheck: check("access_events_role_check", sql`${t.role} in ('admin','staff','volunteer','learner','household')`),
     eventTypeCheck: check(
       "access_events_event_type_check",
-      sql`${t.eventType} in ('sign_in','sign_in_denied','directory_read','household_update_view','household_update_submit','household_update_apply','email_sent','email_failed')`
+      sql`${t.eventType} in ('sign_in','sign_in_denied','directory_read','household_update_view','household_update_submit','household_update_apply','email_sent','email_failed','access_changed')`
     ),
   })
 );

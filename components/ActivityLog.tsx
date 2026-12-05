@@ -10,7 +10,7 @@ interface AccessEventRecord {
   email: string;
   name: string | null;
   role: "admin" | "staff" | "volunteer";
-  eventType: "sign_in" | "sign_in_denied" | "directory_read" | "email_sent" | "email_failed";
+  eventType: "sign_in" | "sign_in_denied" | "directory_read" | "email_sent" | "email_failed" | "access_changed";
   resource: string | null;
 }
 
@@ -67,6 +67,10 @@ function eventFor(event: AccessEventRecord): { label: string; className: string 
   }
   if (event.eventType === "sign_in") {
     return { label: "Signed in", className: "bg-[#EEF6EE] text-[#3F6B45]" };
+  }
+  if (event.eventType === "access_changed") {
+    // resource is "<email> · <old level> → <new level>" (ADR-0039).
+    return { label: `Changed access · ${event.resource ?? ""}`, className: "bg-[#FBF6E9] text-[#7A5E1E]" };
   }
   if (event.eventType === "email_sent" || event.eventType === "email_failed") {
     const [kind, ...detail] = (event.resource ?? "").split(" · ");
