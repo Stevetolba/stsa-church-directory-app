@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
+import { listCanceledDates } from "@/lib/canceledClasses";
 import { getEvent, listOccurrences } from "@/lib/events";
 import { occurrenceDateInTz } from "@/lib/eventTime";
 import { getFromAddress } from "@/lib/email";
@@ -37,6 +38,7 @@ export default async function EventReportPage({ params }: { params: { id: string
   // a report picker is about reviewing what already happened.
   const today = occurrenceDateInTz(new Date().toISOString(), event.timezone);
   const occurrences = await listOccurrences(event.series_id, { to: today, limit: 24 });
+  const canceledDates = Array.from(await listCanceledDates(event.series_id));
 
   // Layout already redirects unauthenticated requests before this renders,
   // so session.user is present — the fallbacks are defense in depth (same
@@ -55,6 +57,7 @@ export default async function EventReportPage({ params }: { params: { id: string
     <AttendanceReportClient
       event={event}
       occurrences={occurrences}
+      canceledDates={canceledDates}
       user={user}
       fromAddress={getFromAddress()}
       isAdmin={isAdmin}

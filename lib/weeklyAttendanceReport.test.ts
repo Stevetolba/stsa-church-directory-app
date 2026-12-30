@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildCampusReport,
-  buildWeekBirthdays, reportWeekFor, teamLeadsFor } from "./weeklyAttendanceReport";
+  buildWeekBirthdays, reportWeekFor, recipientsFor } from "./weeklyAttendanceReport";
 import { buildWeeklyAttendanceEmail } from "./attendanceReportEmail";
+import { defaultAccess } from "./ministryRules";
 import { SUNDAY_SCHOOL_PRESETS_BY_CAMPUS } from "./sundaySchoolGroups";
 import type { CheckInRecord } from "@/types/attendance";
 import type { Profile } from "@/types/profile";
@@ -66,27 +67,41 @@ describe("buildCampusReport", () => {
   });
 });
 
-describe("teamLeadsFor", () => {
-  it("keeps Team Leads at the campus with email, deduplicated", () => {
-    const leads = teamLeadsFor("Arlington", [
-      profile("1", { directory_role: "Team Lead", campus: "Arlington", email: "a@x.org" }),
-      profile("2", { directory_role: "Team Lead", campus: "Arlington", email: "A@x.org" }),
-      profile("3", { directory_role: "Team Lead", campus: "Leesburg", email: "b@x.org" }),
-      profile("4", { directory_role: "Volunteer", campus: "Arlington", email: "c@x.org" }),
-      profile("5", { directory_role: "Team Lead", campus: "Arlington", email: "" }),
-    ]);
-    expect(leads.map((l) => l.id)).toEqual(["1"]);
+describe("recipientsFor", () => {
+  const at = { campus: "Arlington" as const, directory_access: true };
+  const roster = [
+    profile("1", { ...at, directory_role: "Team Lead", email: "a@x.org" }),
+    profile("2", { ...at, directory_role: "Team Lead", email: "A@x.org" }),
+    profile("3", { ...at, directory_role: "Team Lead", campus: "Leesburg", email: "b@x.org" }),
+    profile("4", { ...at, directory_role: "Volunteer", email: "c@x.org", teams: ["KATW"] }),
+    profile("5", { ...at, directory_role: "Volunteer", email: "d@x.org", teams: ["Welcome"] }),
+    profile("6", { ...at, directory_role: "Volunteer", email: "e@x.org" }),
+    profile("7", { ...at, directory_access: false, email: "f@x.org", teams: ["KATW"] }),
+    profile("8", { ...at, directory_role: "Team Lead", email: "" }),
+  ];
+  it("keeps campus Team Leads and children's ministry volunteers", () => {
+    expect(recipientsFor("Arlington", roster, defaultAccess).map((p) => p.id)).toEqual(["1", "4"]);
+  });
+  it("leaves volunteers out when their ministry disallows viewing", () => {
+    const closed = (name: string) => ({ ...defaultAccess(name), volunteerView: false });
+    expect(recipientsFor("Arlington", roster, closed).map((p) => p.id)).toEqual(["1"]);
+  });
+  it("emails only Team Leads when settings can't be read", () => {
+    expect(recipientsFor("Arlington", roster, null).map((p) => p.id)).toEqual(["1"]);
   });
 });
 
 describe("buildWeeklyAttendanceEmail", () => {
-  it("escapes names and has one section per band plus All", () => {
-    const report = buildCampusReport([rec("a", "<b>Ann</b>", "2026-11-08")], ["2026-11-08"], new Map(), SUNDAY_SCHOOL_PRESETS_BY_CAMPUS.Leesburg, "2026-11-08");
+  it("escapes names, leads with birthdays and has one section per band", () => {
+    const kid = profile("a", { academic_grade_value: 2 });
+    const report = buildCampusReport([rec("a", "<b>Ann</b>", "2026-11-08")], ["2026-11-08"], new Map([["a", kid]]), SUNDAY_SCHOOL_PRESETS_BY_CAMPUS.Leesburg, "2026-11-08");
     const { subject, html } = buildWeeklyAttendanceEmail({ campus: "Leesburg", report, reportUrl: "https://x.test/r", logoUrl: "https://x.test/l.png" });
     expect(subject).toContain("1 came");
     expect(html).toContain("&lt;b&gt;Ann");
     expect(html).not.toContain("<b>Ann");
-    expect((html.match(/<h3 /g) ?? []).length).toBe(7); // 5 bands + All + birthdays
+    expect((html.match(/<h3 /g) ?? []).length).toBe(6); // birthdays + 5 bands
+    expect(html).not.toContain("All Sunday School");
+    expect(html.indexOf("birthdays</h3>")).toBeLessThan(html.indexOf("Tim's Tots") === -1 ? html.indexOf("Tim&#39;s Tots") : html.indexOf("Tim's Tots"));
     expect(html).toContain("Children's birthdays");
   });
   it("lists children's birthdays for each week", () => {

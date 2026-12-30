@@ -25,7 +25,11 @@ export function buildWeeklyAttendanceEmail(params: {
   const all = report.sections[report.sections.length - 1];
   const subject = `Sunday School [${campus}] attendance — ${all.cameLastSunday} came ${longDate(report.sunday)}`;
 
-  const summary = report.sections
+  // "All Sunday School" only feeds the subject line's total; the email lists
+  // the class bands.
+  const bands = report.sections.slice(0, -1);
+
+  const summary = bands
     .map(
       (s) =>
         `<td style="padding:6px 10px;text-align:center;border:1px solid #e5dcc8"><div style="font-size:18px;font-weight:700;color:#14304a">${s.cameLastSunday}</div><div style="font-size:11px;color:#6b7a88">${escapeHtml(s.label)}</div></td>`
@@ -33,9 +37,8 @@ export function buildWeeklyAttendanceEmail(params: {
     .join("");
 
   const th = "padding:6px 8px;text-align:left;font-size:11px;text-transform:uppercase;color:#8a94a0;border-bottom:1px solid #eae2d0;background:#faf7f1";
-  const sections = report.sections
-    .map((s, i) => {
-      const isAll = i === report.sections.length - 1;
+  const sections = bands
+    .map((s) => {
       const head = `<tr><th style="${th}">Name</th><th style="${th}">Grade</th><th style="${th}">This month</th>${dates
         .map(
           (d) =>
@@ -57,7 +60,7 @@ export function buildWeeklyAttendanceEmail(params: {
         s.people.length === 0
           ? `<p style="font-size:13px;color:#6b7a88;margin:4px 0 0">No attendance this month.</p>`
           : `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #eae2d0">${head}${rows}</table>`;
-      return `<h3 style="margin:${isAll ? 28 : 22}px 0 6px;font-size:15px;color:#14304a">${escapeHtml(s.label)} <span style="font-weight:400;font-size:13px;color:#6b7a88">— ${s.cameLastSunday} came ${escapeHtml(longDate(report.sunday))}</span></h3>${body}`;
+      return `<h3 style="margin:22px 0 6px;font-size:15px;color:#14304a">${escapeHtml(s.label)} <span style="font-weight:400;font-size:13px;color:#6b7a88">— ${s.cameLastSunday} came ${escapeHtml(longDate(report.sunday))}</span></h3>${body}`;
     })
     .join("");
 
@@ -72,7 +75,7 @@ export function buildWeeklyAttendanceEmail(params: {
     })
     .join("");
   const birthdays = birthdayRows
-    ? `<h3 style="margin:28px 0 6px;font-size:15px;color:#14304a">Children's birthdays</h3><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #eae2d0">${birthdayRows}</table>`
+    ? `<h3 style="margin:0 0 6px;font-size:15px;color:#14304a">Children's birthdays</h3><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #eae2d0;margin-bottom:22px">${birthdayRows}</table>`
     : "";
 
   const html = `
@@ -90,16 +93,16 @@ export function buildWeeklyAttendanceEmail(params: {
   </div>
   <div style="border:1px solid #e5dcc8;border-top:0;padding:24px;border-radius:0 0 10px 10px">
     <h2 style="margin:0 0 4px;font-size:18px;color:#14304a">Sunday School [${escapeHtml(campus)}] — week of ${escapeHtml(longDate(report.sunday))}</h2>
+    ${birthdays}
     <p style="margin:0 0 14px;font-size:13px;color:#6b7a88">Who came last Sunday, and how many of this month's ${total} Sunday${total === 1 ? "" : "s"} so far each child has attended. Children who came last Sunday are listed first.</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${summary}</tr></table>
     ${sections}
-    ${birthdays}
     <p style="margin:24px 0">
       <a href="${escapeHtml(reportUrl)}" style="background:#14304a;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;display:inline-block">Open the full report</a>
     </p>
     <hr style="border:0;border-top:1px solid #eee;margin:24px 0" />
     <p style="font-size:12px;color:#6b7a88;margin:0">
-      You're receiving this because you're a Team Lead at ${escapeHtml(campus)}. Replies go to the church office.
+      You're receiving this because you're a Sunday School team lead or volunteer at ${escapeHtml(campus)}. Replies go to the church office.
       <a href="${WEBSITE.href}" style="color:#6b7a88">${WEBSITE.label}</a>
     </p>
   </div>

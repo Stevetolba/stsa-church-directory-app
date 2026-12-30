@@ -1,15 +1,20 @@
-// Weekly Sunday School attendance email to each campus's Team Leads
-// (ADR-0028): who came last Sunday and how many Sundays this month, per class
+// Weekly Sunday School attendance email to each campus's Team Leads and
+// children's ministry volunteers (ADR-0028, ADR-0040): who came last Sunday and how many Sundays this month, per class
 // band (the report page's Suggested Filters). Pure logic here plus the
 // orchestrator the daily cron route calls.
 
 import { calculateAge } from "./age";
 import { summarizeSeriesFrequency, listCheckIns, listCheckInsForSeries } from "./attendance";
 import { claimReportSend, recordReportRecipients, releaseReportSend } from "./attendanceReportSends";
+import { listCanceledDates } from "./canceledClasses";
 import { buildWeeklyAttendanceEmail } from "./attendanceReportEmail";
 import { getFromAddress, sendEmailBatch } from "./email";
 import { occurrenceDateInTz } from "./eventTime";
 import { campusGroupFor, listOccurrences, listSeries } from "./events";
+import { deriveAccess } from "./access";
+import { loadMinistryLookup } from "./ministryAccess";
+import type { MinistryAccess } from "./ministryRules";
+import { computeScope } from "./ministryScope";
 import { SUNDAY_SCHOOL_SERIES_BY_CAMPUS } from "./reportAccess";
 import { SUNDAY_SCHOOL_PRESETS_BY_CAMPUS, type ReportPreset } from "./sundaySchoolGroups";
 import { FULL_ROSTER_PAGE_SIZE, searchProfiles } from "./subsplash";
@@ -120,14 +125,16 @@ export function buildWeekBirthdays(weekStarts: string[], children: Profile[]): W
 }
 
 // `records` are the campus series' check-ins for the month up to `sunday`;
-// `occurrenceDates` that month's Sundays up to `sunday`. Children only.
+// `occurrenceDates` that month's Sundays up to `sunday` that had class.
+// `birthdayWeeks` also includes canceled Sundays. Children only.
 export function buildCampusReport(
   records: CheckInRecord[],
   occurrenceDates: string[],
   profilesById: Map<string, Profile>,
   presets: { label: string; preset: ReportPreset }[],
   sunday: string,
-  campusChildren: Profile[] = []
+  campusChildren: Profile[] = [],
+  birthdayWeeks: string[] = occurrenceDates
 ): CampusReport {
   const [y, m, d] = sunday.split("-").map(Number);
   const asOf = new Date(y, m - 1, d);
@@ -163,7 +170,7 @@ export function buildCampusReport(
     sunday,
     occurrenceDates: freq.occurrenceDates,
     sections,
-    birthdays: buildWeekBirthdays(freq.occurrenceDates, campusChildren),
+    birthdays: buildWeekBirthdays([...birthdayWeeks].sort(), campusChildren),
   };
 }
 
@@ -172,7 +179,8 @@ export type CampusStatus =
   | "already sent"
   | "waiting for import"
   | "no class"
-  | "no team leads"
+  | "canceled"
+  | "no recipients"
   | "error";
 
 export interface WeeklyReportResult {
@@ -181,10 +189,24 @@ export interface WeeklyReportResult {
   campuses: { campus: Campus; status: CampusStatus; recipients?: number; error?: string }[];
 }
 
-export function teamLeadsFor(campus: Campus, profiles: Profile[]): Profile[] {
+// Every campus Team Lead, plus volunteers who can see the Sunday School
+// report in the app (their ministry allows it, ADR-0036). `accessFor` is
+// null when the ministry settings couldn't be read: volunteers are then left
+// out rather than sent children's names on a guess.
+export function recipientsFor(
+  campus: Campus,
+  profiles: Profile[],
+  accessFor: ((ministry: string) => MinistryAccess) | null
+): Profile[] {
   const seen = new Set<string>();
   return profiles.filter((p) => {
-    if (p.directory_role !== "Team Lead" || p.campus !== campus || !p.email) return false;
+    if (p.campus !== campus || !p.email) return false;
+    if (p.directory_role !== "Team Lead") {
+      if (!accessFor) return false;
+      const access = deriveAccess({ hasAccess: !!p.directory_access, role: p.directory_role });
+      if (access?.role !== "volunteer") return false;
+      if (!computeScope({ ...access, ministries: p.teams }, accessFor).childrenView) return false;
+    }
     const key = p.email.toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
@@ -204,6 +226,10 @@ export async function runWeeklyAttendanceReports(
   const profiles = (await searchProfiles({ pageSize: FULL_ROSTER_PAGE_SIZE })).profiles;
   const profilesById = new Map(profiles.map((p) => [p.id, p]));
   const results: WeeklyReportResult["campuses"] = [];
+  const accessFor = await loadMinistryLookup().catch((err) => {
+    console.error("Failed to load ministry settings; emailing Team Leads only", err);
+    return null;
+  });
 
   for (const campus of opts.onlyCampus ? [opts.onlyCampus] : CAMPUSES) {
     try {
@@ -223,13 +249,18 @@ export async function runWeeklyAttendanceReports(
         results.push({ campus, status: "no class" });
         continue;
       }
+      const canceled = await listCanceledDates(seriesId);
+      if (canceled.has(week.sunday)) {
+        results.push({ campus, status: "canceled" });
+        continue;
+      }
       if ((await listCheckIns(seriesId, week.sunday)).length === 0) {
         results.push({ campus, status: "waiting for import" });
         continue;
       }
-      const leads = teamLeadsFor(campus, profiles);
-      if (opts.onlyTo === undefined && leads.length === 0) {
-        results.push({ campus, status: "no team leads" });
+      const recipients = recipientsFor(campus, profiles, accessFor);
+      if (opts.onlyTo === undefined && recipients.length === 0) {
+        results.push({ campus, status: "no recipients" });
         continue;
       }
       if (opts.onlyTo === undefined && !(await claimReportSend(campus, week.sunday))) {
@@ -238,13 +269,15 @@ export async function runWeeklyAttendanceReports(
       }
       try {
         const records = await listCheckInsForSeries(seriesId, week.monthFrom, week.sunday);
+        const monthDates = monthOccurrences.map((o) => o.occurrence_date);
         const report = buildCampusReport(
           records,
-          monthOccurrences.map((o) => o.occurrence_date),
+          monthDates.filter((d) => !canceled.has(d)),
           profilesById,
           SUNDAY_SCHOOL_PRESETS_BY_CAMPUS[campus],
           week.sunday,
-          profiles.filter((p) => p.campus === campus && p.household_role === "child")
+          profiles.filter((p) => p.campus === campus && p.household_role === "child"),
+          monthDates
         );
         const { subject, html } = buildWeeklyAttendanceEmail({
           campus,
@@ -252,7 +285,7 @@ export async function runWeeklyAttendanceReports(
           reportUrl: `${appUrl}/events/${encodeURIComponent(series.representativeEventId)}/report`,
           logoUrl: `${appUrl}/stsa-logo.png`,
         });
-        const to = opts.onlyTo ? [opts.onlyTo] : leads.map((l) => l.email);
+        const to = opts.onlyTo ? [opts.onlyTo] : recipients.map((r) => r.email);
         const { failed } = await sendEmailBatch(
           to.map((email) => ({ to: email, subject, html })),
           { fromName: CHURCH_NAME, replyTo: getFromAddress() }

@@ -9,7 +9,7 @@ import {
   summarize,
   summarizeSeriesFrequency,
 } from "@/lib/attendance";
-import { listOccurrences } from "@/lib/events";
+import { listHeldOccurrences } from "@/lib/canceledClasses";
 import { isSundaySchoolSeriesId } from "@/lib/reportAccess";
 import type { Campus, MemberStatus } from "@/types/profile";
 
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Provide occurrenceDate, or both from and to" }, { status: 400 });
   }
 
-  const occurrences = await listOccurrences(seriesId, { from, to });
+  const occurrences = await listHeldOccurrences(seriesId, { from, to });
   const occurrenceDates = occurrences.map((o) => o.occurrence_date);
   const records = filterRecordsByProfileIds(await listCheckInsForSeries(seriesId, from, to), ids);
   const result = summarizeSeriesFrequency(records, occurrenceDates);

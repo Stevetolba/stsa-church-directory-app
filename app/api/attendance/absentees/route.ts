@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireReportAccess, requireStaffOrAdmin } from "@/lib/rbac";
 import { findAbsentees, resolveAbsenteeEmails } from "@/lib/attendance";
-import { listOccurrences } from "@/lib/events";
+import { listHeldOccurrences } from "@/lib/canceledClasses";
 import { occurrenceDateInTz } from "@/lib/eventTime";
 import type { Campus, MemberStatus } from "@/types/profile";
 
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   // descending-date-then-limit return the furthest-future N instead of the
   // most recent past N.
   const today = occurrenceDateInTz(new Date().toISOString(), "UTC");
-  const occurrences = await listOccurrences(seriesId, { to: today, limit: lastN });
+  const occurrences = await listHeldOccurrences(seriesId, { to: today, limit: lastN });
   const occurrenceDates = occurrences.map((o) => o.occurrence_date);
   const absentees = await findAbsentees({
     seriesId,
