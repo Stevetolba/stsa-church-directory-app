@@ -13,10 +13,14 @@ import { toast } from "sonner";
 export function CareNotesEditor({
   profileId,
   initialValue,
+  parentsCanSee = false,
 }: {
   profileId: string;
   initialValue: string;
+  // ADR-0042: says so on the class screen, next to where follow-ups will go.
+  parentsCanSee?: boolean;
 }) {
+  const title = parentsCanSee ? "Care Notes · Parents can see this" : "Care Notes · Private";
   const [value, setValue] = useState(initialValue);
   const [draft, setDraft] = useState(initialValue);
   const [editing, setEditing] = useState(false);
@@ -49,7 +53,7 @@ export function CareNotesEditor({
     return (
       <div className="rounded-[10px] border border-[#CBD2D9] bg-[#F5F7F9] px-4 py-3">
         <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-[#8A94A0]">
-          Care Notes · Private
+          {title}
         </div>
         <textarea
           autoFocus
@@ -88,7 +92,7 @@ export function CareNotesEditor({
     <div className="rounded-[10px] border border-[#CBD2D9] bg-[#F5F7F9] px-4 py-3">
       <div className="mb-1 flex items-center justify-between gap-2">
         <div className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#8A94A0]">
-          Care Notes · Private
+          {title}
         </div>
         <button
           type="button"

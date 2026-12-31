@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   Baby,
   BarChart3,
+  BookOpen,
   Cake,
   CalendarCheck,
   ClipboardCheck,
@@ -46,8 +47,10 @@ const NAV_ITEMS: Array<{
   roles: Role[];
   // A "volunteer"-tier user only sees this item when their ministries give
   // them that access (ADR-0036).
-  needs?: "showChildren" | "showRoster" | "showAdults";
+  needs?: "showClass" | "showChildren" | "showRoster" | "showAdults";
 }> = [
+  // ADR-0042: anyone assigned a Sunday School class.
+  { href: "/my-class", label: "My Class", icon: BookOpen, roles: ["admin", "staff", "volunteer"], needs: "showClass" },
   { href: "/people", label: "People", icon: Users, roles: ["admin", "staff"] },
   { href: "/households", label: "Households", icon: Home, roles: ["admin", "staff"] },
   { href: "/birthdays", label: "Birthdays", icon: Cake, roles: ["admin", "staff"] },
@@ -96,6 +99,7 @@ interface SidebarUser {
   name: string;
   role: Role;
   canEmailChildren?: boolean;
+  showClass: boolean;
   showChildren: boolean;
   showRoster: boolean;
   showAdults: boolean;
@@ -151,7 +155,7 @@ function SidebarContent({
         {NAV_ITEMS.filter(
           (item) =>
             item.roles.includes(user.role) &&
-            !(item.needs && user.role === "volunteer" && !user[item.needs])
+            !(item.needs && (user.role === "volunteer" || item.needs === "showClass") && !user[item.needs])
         ).map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (

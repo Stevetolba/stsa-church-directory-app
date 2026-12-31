@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
 import { hasRoster } from "@/lib/ministryScope";
+import { myClasses } from "@/lib/myClass";
 import {
   FULL_ROSTER_PAGE_SIZE,
   listHouseholds,
@@ -36,6 +37,8 @@ export default async function DashboardPage() {
   const name = session?.user?.name ?? null;
 
   if (session?.user?.role === "volunteer") {
+    // ADR-0042: a volunteer with a class lands on it.
+    if ((await myClasses(session.user)).length > 0) redirect("/my-class");
     const scope = await getScope(session.user);
     if (!scope.childrenView) {
       return <TeamDashboard name={name} showRoster={hasRoster(scope)} showAdults={scope.adultView} />;
