@@ -561,3 +561,24 @@ export const classAssignments = pgTable(
     rangeCheck: check("class_assignments_range_check", sql`${t.low} <= ${t.high}`),
   })
 );
+
+// ADR-0043: a volunteer's contacts with a child's family. Private to the app:
+// never written to Subsplash, shown to parents, emailed or exported.
+export const followUps = pgTable(
+  "follow_ups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    childProfileId: text("child_profile_id").notNull(),
+    authorEmail: text("author_email").notNull(),
+    authorName: text("author_name").notNull(),
+    contactedOn: date("contacted_on").notNull(),
+    kind: text("kind").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    childIdx: index("follow_ups_child_idx").on(t.childProfileId, t.contactedOn),
+    kindCheck: check("follow_ups_kind_check", sql`${t.kind} in ('call','text','visit','in_person')`),
+  })
+);

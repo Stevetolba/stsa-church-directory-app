@@ -6,6 +6,7 @@ import { loadMyClass } from "@/lib/myClass";
 import { recordAccessEvent } from "@/lib/accessLog";
 import { upcomingBirthdayNote } from "@/lib/upcomingBirthday";
 import { CareNotesEditor } from "@/components/CareNotesEditor";
+import { FollowUpSection } from "@/components/FollowUpSection";
 import { sundayLabel } from "@/components/SundayDots";
 
 const card = "rounded-[14px] border border-[#CBD2D9] bg-white px-4 py-3.5";
@@ -110,6 +111,8 @@ export default async function ClassKidPage({ params }: { params: { id: string } 
       </div>
 
       <CareNotesEditor profileId={profile.id} initialValue={profile.care_notes ?? ""} parentsCanSee />
+
+      <FollowUpSection user={session.user} child={profile} />
 
       <Link href={`/people/${profile.id}`} className="text-[13.5px] font-semibold text-brand-sky hover:underline">
         Full profile

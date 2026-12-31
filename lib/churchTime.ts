@@ -12,3 +12,8 @@ export function churchToday(now: Date = new Date()): Date {
   const [y, m, d] = occurrenceDateInTz(now.toISOString(), CHURCH_TIMEZONE).split("-").map(Number);
   return new Date(y, m - 1, d);
 }
+
+// Today in the church's timezone as "YYYY-MM-DD".
+export function churchTodayKey(now: Date = new Date()): string {
+  return occurrenceDateInTz(now.toISOString(), CHURCH_TIMEZONE);
+}
