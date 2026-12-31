@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { CopyableField } from "@/components/CopyableField";
 import { HouseholdTypeBadge } from "@/components/HouseholdTypeBadge";
 import { CareNotesEditor } from "@/components/CareNotesEditor";
+import { FollowUpSection } from "@/components/FollowUpSection";
 import { householdMemberType } from "@/lib/household";
 
 // No mockup exists for this screen — matches the card/typography treatment
@@ -234,6 +235,7 @@ export default async function PersonDetailPage({ params }: { params: { id: strin
                   {isChild && (
                     <CareNotesEditor profileId={profile.id} initialValue={profile.care_notes ?? ""} />
                   )}
+                  {isChild && <FollowUpSection user={session.user} child={profile} />}
                 </div>
               </Section>
             </>

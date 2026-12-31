@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Baby, CalendarCheck, GraduationCap, Users } from "lucide-react";
+import { Baby, CalendarCheck, GraduationCap, HeartHandshake, Users } from "lucide-react";
 
 const TABS = [
   { href: "/my-class", label: "My Class", icon: Users },
+  { href: "/outreach", label: "Outreach", icon: HeartHandshake },
   { href: "/events", label: "Events", icon: CalendarCheck },
   { href: "/children", label: "Children", icon: Baby },
   { href: "/training", label: "Training", icon: GraduationCap },
@@ -18,7 +19,7 @@ export function ClassTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[#DDE3E8] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#DDE3E8] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {TABS.map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);

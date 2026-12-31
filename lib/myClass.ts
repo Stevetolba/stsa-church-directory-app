@@ -6,7 +6,9 @@ import { listHeldOccurrences } from "./canceledClasses";
 import { listClassAssignments, type ClassAssignment } from "./classAssignments";
 import { missedInARow, sundayMarks, type SundayMark } from "./classAttendance";
 import { childInClass } from "./classRules";
-import { churchToday } from "./churchTime";
+import { churchTodayKey } from "./churchTime";
+import { contactStatus, type ContactStatus } from "./followUpRules";
+import { lastContactDates } from "./followUps";
 import type { PermissionUser } from "./permissions";
 import { SUNDAY_SCHOOL_SERIES_BY_CAMPUS } from "./reportAccess";
 import { attachParentContacts, FULL_ROSTER_PAGE_SIZE, searchProfiles, type ChildWithParents } from "./subsplash";
@@ -24,12 +26,16 @@ export interface ClassKid {
   profile: ChildWithParents;
   marks: SundayMark[];
   missed: number;
+  // Undefined when the follow-up log can't be read.
+  contact?: ContactStatus;
+  lastContact?: string;
 }
 
 export interface MyClass {
   classes: ClassAssignment[];
   // Most Sundays missed in a row first, then by name.
   kids: ClassKid[];
+  contactsAvailable: boolean;
 }
 
 type Viewer = (PermissionUser & { profileId?: string }) | undefined;
@@ -49,10 +55,7 @@ export async function myClasses(user: Viewer): Promise<ClassAssignment[]> {
 
 async function recentSundays(campus: Campus) {
   const seriesId = seriesFor(campus);
-  const today = churchToday();
-  const to = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
-    .map((n) => String(n).padStart(2, "0"))
-    .join("-");
+  const to = churchTodayKey();
   const dates = (await listHeldOccurrences(seriesId, { to, limit: SUNDAYS_SHOWN })).map((o) => o.occurrence_date);
   const oldest = dates[dates.length - 1];
   const records = oldest ? await listCheckInsForSeries(seriesId, oldest, to) : [];
@@ -68,16 +71,24 @@ export async function loadMyClass(user: Viewer): Promise<MyClass | null> {
   const children = profiles.filter((p) => campusOf(p));
 
   const campuses = Array.from(new Set(classes.map((c) => c.campus)));
-  const [withParents, sundays] = await Promise.all([
+  const [withParents, sundays, contacts] = await Promise.all([
     attachParentContacts(children),
     Promise.all(campuses.map(recentSundays)),
+    lastContactDates(children.map((c) => c.id)).catch((err) => {
+      // The rest of the class still shows if the log can't be read.
+      console.error("Failed to load follow-up dates", err);
+      return null;
+    }),
   ]);
+  const today = churchTodayKey();
   const byCampus = new Map(campuses.map((c, i) => [c, sundays[i]]));
 
   const kids = withParents.map((profile) => {
     const { dates, records } = byCampus.get(campusOf(profile)!)!;
     const marks = sundayMarks(profile.id, dates, records);
-    return { profile, marks, missed: missedInARow(marks) };
+    const lastContact = contacts?.get(profile.id);
+    const contact = contacts ? contactStatus(lastContact, today) : undefined;
+    return { profile, marks, missed: missedInARow(marks), contact, lastContact };
   });
   kids.sort(
     (a, b) =>
@@ -85,5 +96,5 @@ export async function loadMyClass(user: Viewer): Promise<MyClass | null> {
       a.profile.first_name.localeCompare(b.profile.first_name) ||
       a.profile.last_name.localeCompare(b.profile.last_name)
   );
-  return { classes, kids };
+  return { classes, kids, contactsAvailable: contacts !== null };
 }

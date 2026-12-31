@@ -26,6 +26,7 @@ export default async function MyClassPage() {
 
   const { classes, kids } = mine;
   const missedTwo = kids.filter((k) => k.missed >= 2).length;
+  const waiting = kids.filter((k) => k.contact && !k.contact.contacted).length;
 
   return (
     <div className="mx-auto max-w-[640px]">
@@ -41,13 +42,22 @@ export default async function MyClassPage() {
         </p>
       )}
 
+      {waiting > 0 && (
+        <Link
+          href="/outreach"
+          className="mt-3 block rounded-[14px] border border-[#CBD2D9] bg-white px-4 py-3 text-[14px] text-brand-navy"
+        >
+          <span className="font-semibold">{waiting}</span> not contacted in 30 days.
+        </Link>
+      )}
+
       {kids.length === 0 ? (
         <div className="mt-6">
           <EmptyState message="No children match your class yet. An admin can check their grade and campus." />
         </div>
       ) : (
         <ul className="mt-4 overflow-hidden rounded-[14px] border border-[#CBD2D9] bg-white">
-          {kids.map(({ profile, marks }) => {
+          {kids.map(({ profile, marks, contact }) => {
             const birthday = upcomingBirthdayNote(profile);
             return (
               <li key={profile.id} className="border-b border-[#F0F2F5] last:border-0">
@@ -64,6 +74,11 @@ export default async function MyClassPage() {
                     <span className="block text-[12.5px] text-[#5B7185]">
                       {[profile.academic_grade, birthday].filter(Boolean).join(" · ") || "No grade on file"}
                     </span>
+                    {contact && (
+                      <span className={`block text-[12px] ${contact.contacted ? "text-[#8A94A0]" : "text-status-inactive"}`}>
+                        {contact.label}
+                      </span>
+                    )}
                   </span>
                   <SundayDots marks={marks} />
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#97A9B8]" />
