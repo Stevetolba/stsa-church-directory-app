@@ -57,4 +57,6 @@ export interface AppEvent {
   status: EventStatus;
   check_in_enabled: boolean;
   sessions: EventSession[];
+  // Subsplash calendars the event is on.
+  calendar_ids?: string[];
 }

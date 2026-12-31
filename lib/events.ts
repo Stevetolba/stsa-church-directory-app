@@ -74,6 +74,7 @@ interface RawEvent {
     // mapEvent treats either as enabling check-in.
     "repeating-event"?: { id?: string; check_in_enabled?: boolean };
     sessions?: RawSession[];
+    calendars?: { id: string }[];
   };
 }
 
@@ -122,6 +123,7 @@ function mapEvent(raw: RawEvent): AppEvent {
     status: (raw.status as EventStatus) ?? "published",
     check_in_enabled: !!(raw.check_in_enabled || raw._embedded?.["repeating-event"]?.check_in_enabled),
     sessions: (raw._embedded?.sessions ?? []).map(mapSession),
+    calendar_ids: (raw._embedded?.calendars ?? []).map((c) => c.id),
   };
 }
 
@@ -151,7 +153,7 @@ const getCachedEvents = unstable_cache(
     }
     return events;
   },
-  ["subsplash-events-walk"],
+  ["subsplash-events-walk-calendars"],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: ["subsplash-events"] }
 );
 
@@ -182,6 +184,7 @@ interface RawRepeatingEvent {
   check_in_enabled?: boolean;
   _embedded?: {
     sessions?: RawSession[];
+    calendars?: { id: string }[];
   };
 }
 
@@ -189,6 +192,7 @@ interface RepeatingEventWithSessions extends RepeatingEventSeriesMeta {
   title: string;
   checkInEnabled: boolean;
   sessions: EventSession[];
+  calendarIds: string[];
 }
 
 function mapRepeatingEvent(raw: RawRepeatingEvent): RepeatingEventWithSessions {
@@ -200,6 +204,7 @@ function mapRepeatingEvent(raw: RawRepeatingEvent): RepeatingEventWithSessions {
     repetitionRules: raw.repetition_rules ?? [],
     checkInEnabled: !!raw.check_in_enabled,
     sessions: (raw._embedded?.sessions ?? []).map(mapSession),
+    calendarIds: (raw._embedded?.calendars ?? []).map((c) => c.id),
   };
 }
 
@@ -209,7 +214,7 @@ const getCachedRepeatingEvents = unstable_cache(
   async (): Promise<RepeatingEventWithSessions[]> => {
     const series: RepeatingEventWithSessions[] = [];
     let data = await subsplashFetch<HalCollection<RawRepeatingEvent>>(
-      `/events/v2/repeating-events?page[size]=${MAX_SUBSPLASH_PAGE_SIZE}&include=sessions`,
+      `/events/v2/repeating-events?page[size]=${MAX_SUBSPLASH_PAGE_SIZE}&include=sessions,calendars`,
       { scopeToOrg: false }
     );
     for (let page = 1; page <= MAX_SUBSPLASH_PAGES; page++) {
@@ -221,7 +226,7 @@ const getCachedRepeatingEvents = unstable_cache(
     }
     return series;
   },
-  ["subsplash-repeating-events-walk"],
+  ["subsplash-repeating-events-walk-calendars"],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: ["subsplash-repeating-events"] }
 );
 
@@ -252,6 +257,7 @@ function synthesizeOccurrence(series: RepeatingEventWithSessions, occurrence: { 
     status: "published",
     check_in_enabled: true, // only synthesized for series where this is already true
     sessions: series.sessions,
+    calendar_ids: series.calendarIds,
   };
 }
 
@@ -294,7 +300,7 @@ const getCachedEventsWithRepeating = unstable_cache(
     }
     return Array.from(byKey.values());
   },
-  ["subsplash-events-with-repeating"],
+  ["subsplash-events-with-repeating-calendars"],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: ["subsplash-events", "subsplash-repeating-events"] }
 );
 

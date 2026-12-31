@@ -10,6 +10,7 @@ import {
   BookOpen,
   Cake,
   CalendarCheck,
+  CalendarDays,
   ClipboardCheck,
   Contact,
   GraduationCap,
@@ -53,6 +54,7 @@ const NAV_ITEMS: Array<{
   // ADR-0042: anyone assigned a Sunday School class.
   { href: "/my-class", label: "My Class", icon: BookOpen, roles: ["admin", "staff", "volunteer"], needs: "showClass" },
   { href: "/outreach", label: "Outreach", icon: MessageCircle, roles: ["admin", "staff", "volunteer"], needs: "showClass" },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: ["admin", "staff", "volunteer"], needs: "showClass" },
   { href: "/people", label: "People", icon: Users, roles: ["admin", "staff"] },
   { href: "/households", label: "Households", icon: Home, roles: ["admin", "staff"] },
   { href: "/birthdays", label: "Birthdays", icon: Cake, roles: ["admin", "staff"] },

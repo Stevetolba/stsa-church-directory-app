@@ -19,7 +19,7 @@ const SUNDAYS_SHOWN = 4;
 
 // The mock fixtures (lib/mockData.ts) use their own series ids.
 const MOCK_SERIES: Record<Campus, string> = { Arlington: "series-ss-arlington", Leesburg: "series-ss-leesburg" };
-const seriesFor = (campus: Campus) =>
+export const sundaySchoolSeries = (campus: Campus) =>
   (process.env.SUBSPLASH_USE_MOCK !== "false" ? MOCK_SERIES : SUNDAY_SCHOOL_SERIES_BY_CAMPUS)[campus];
 
 export interface ClassKid {
@@ -54,7 +54,7 @@ export async function myClasses(user: Viewer): Promise<ClassAssignment[]> {
 }
 
 async function recentSundays(campus: Campus) {
-  const seriesId = seriesFor(campus);
+  const seriesId = sundaySchoolSeries(campus);
   const to = churchTodayKey();
   const dates = (await listHeldOccurrences(seriesId, { to, limit: SUNDAYS_SHOWN })).map((o) => o.occurrence_date);
   const oldest = dates[dates.length - 1];
@@ -62,13 +62,17 @@ async function recentSundays(campus: Campus) {
   return { dates, records };
 }
 
+export async function classChildren(classes: ClassAssignment[]): Promise<Profile[]> {
+  const { profiles } = await searchProfiles({ pageSize: FULL_ROSTER_PAGE_SIZE });
+  return profiles.filter((p) => classes.some((c) => childInClass(p, c)));
+}
+
 export async function loadMyClass(user: Viewer): Promise<MyClass | null> {
   const classes = await myClasses(user);
   if (classes.length === 0) return null;
 
-  const { profiles } = await searchProfiles({ pageSize: FULL_ROSTER_PAGE_SIZE });
   const campusOf = (p: Profile) => classes.find((c) => childInClass(p, c))?.campus;
-  const children = profiles.filter((p) => campusOf(p));
+  const children = await classChildren(classes);
 
   const campuses = Array.from(new Set(classes.map((c) => c.campus)));
   const [withParents, sundays, contacts] = await Promise.all([
