@@ -51,7 +51,9 @@ export async function POST(request: NextRequest) {
     const reason =
       status?.status === "waiting for import"
         ? "Last Sunday's attendance hasn't been imported yet."
-        : status?.status === "no class"
+        : status?.status === "canceled"
+          ? "Last Sunday's class was canceled."
+          : status?.status === "no class"
           ? "There was no class last Sunday."
           : (status?.error ?? "Could not send the report.");
     return NextResponse.json({ error: reason }, { status: 409 });

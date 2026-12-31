@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { EmailAbsenteesDialog } from "@/components/EmailAbsenteesDialog";
+import { toast } from "sonner";
 import { EmailWeeklyReportButton } from "@/components/EmailWeeklyReportButton";
 import { FilterPill } from "@/components/FilterPill";
 import { AddFilterMenu } from "@/components/AddFilterMenu";
@@ -398,6 +399,7 @@ type Tab = "occurrence" | "series" | "absentees";
 export function AttendanceReportClient({
   event,
   occurrences,
+  canceledDates,
   user,
   fromAddress,
   isAdmin,
@@ -405,12 +407,14 @@ export function AttendanceReportClient({
 }: {
   event: AppEvent;
   occurrences: SeriesOccurrence[];
+  canceledDates: string[];
   user: { name: string; email: string };
   fromAddress: string;
   isAdmin: boolean;
   canEmail: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("occurrence");
+  const [canceled, setCanceled] = useState(() => new Set(canceledDates));
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -442,7 +446,13 @@ export function AttendanceReportClient({
         </TabButton>
       </div>
 
-      {tab === "occurrence" && <OccurrenceTab event={event} occurrences={occurrences} isAdmin={isAdmin} />}
+      {tab === "occurrence" && <OccurrenceTab
+          event={event}
+          occurrences={occurrences}
+          canceled={canceled}
+          onCanceledChange={setCanceled}
+          isAdmin={isAdmin}
+        />}
       {tab === "series" && <SeriesTab event={event} />}
       {tab === "absentees" && (
         <AbsenteesTab event={event} user={user} fromAddress={fromAddress} canEmail={canEmail} />
@@ -731,10 +741,14 @@ function ImportStatusBanner({ seriesId }: { seriesId: string }) {
 function OccurrenceTab({
   event,
   occurrences,
+  canceled,
+  onCanceledChange,
   isAdmin,
 }: {
   event: AppEvent;
   occurrences: SeriesOccurrence[];
+  canceled: Set<string>;
+  onCanceledChange: (next: Set<string>) => void;
   isAdmin: boolean;
 }) {
   const [occurrenceDate, setOccurrenceDate] = useState(
@@ -756,6 +770,30 @@ function OccurrenceTab({
   const summary = data?.summary;
   const attendees = records.filter((r) => !r.isGuest);
   const guests = records.filter((r) => r.isGuest);
+  const isCanceled = canceled.has(occurrenceDate);
+  const [saving, setSaving] = useState(false);
+
+  async function toggleCanceled() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/attendance/canceled", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seriesId: event.series_id, occurrenceDate, canceled: !isCanceled }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? "Could not save.");
+      const next = new Set(canceled);
+      if (isCanceled) next.delete(occurrenceDate);
+      else next.add(occurrenceDate);
+      onCanceledChange(next);
+      toast.success(isCanceled ? "Restored" : "Marked as canceled");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function handleExport() {
     const rows = records.map((r) => checkInToExportRow(r, event.timezone));
@@ -779,12 +817,23 @@ function OccurrenceTab({
             <option key={o.occurrence_date} value={o.occurrence_date}>
               {formatDate(o.occurrence_date)}
               {!o.hasEvent ? " (backfilled)" : ""}
+              {canceled.has(o.occurrence_date) ? " (canceled)" : ""}
             </option>
           ))}
         </select>
         <ReportFilterBar filters={filters} onChange={setFilters} />
         <ExportButton onClick={handleExport} disabled={records.length === 0} />
-        {isAdmin && (
+        {isAdmin && (isCanceled || (data && records.length === 0)) && (
+          <button
+            type="button"
+            onClick={toggleCanceled}
+            disabled={saving}
+            className="rounded-[10px] border border-[#CBD2D9] bg-white px-3 py-2 text-[13.5px] font-semibold text-brand-navy hover:border-brand-navy/30 disabled:opacity-50"
+          >
+            {isCanceled ? "Undo cancellation" : "Mark as canceled"}
+          </button>
+        )}
+        {isAdmin && !isCanceled && (
           <UploadCsvButton
             seriesId={event.series_id}
             timezone={event.timezone}
@@ -812,7 +861,7 @@ function OccurrenceTab({
 
       <ImportStatusBanner seriesId={event.series_id} />
 
-      {summary && (
+      {summary && !isCanceled && (
         <div className="mb-5 flex flex-wrap gap-2">
           <Stat label="Checked in" value={summary.total} accent />
           <Stat label="Children" value={summary.children} />
@@ -823,6 +872,11 @@ function OccurrenceTab({
 
       {isLoading ? (
         <Loading />
+      ) : isCanceled ? (
+        <EmptyState
+          icon={<BarChart3 className="h-6 w-6" />}
+          message="Canceled. This date isn't counted in attendance or absences."
+        />
       ) : records.length === 0 ? (
         <EmptyState icon={<BarChart3 className="h-6 w-6" />} message="No check-ins for this occurrence." />
       ) : (

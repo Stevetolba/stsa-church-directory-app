@@ -5,7 +5,7 @@ import { sendBulkEmail } from "@/lib/email";
 import { recordEmailEvent } from "@/lib/accessLog";
 import { emailAbsenteesSchema } from "@/lib/validation/email";
 import { findAbsentees, resolveAbsenteeEmails } from "@/lib/attendance";
-import { listOccurrences } from "@/lib/events";
+import { listHeldOccurrences } from "@/lib/canceledClasses";
 import { occurrenceDateInTz } from "@/lib/eventTime";
 import type { MemberStatus } from "@/types/profile";
 
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     parsed.data;
 
   const today = occurrenceDateInTz(new Date().toISOString(), "UTC");
-  const occurrences = await listOccurrences(seriesId, { to: today, limit: lastN ?? DEFAULT_LAST_N });
+  const occurrences = await listHeldOccurrences(seriesId, { to: today, limit: lastN ?? DEFAULT_LAST_N });
   const occurrenceDates = occurrences.map((o) => o.occurrence_date);
   const absentees = await findAbsentees({
     seriesId,
