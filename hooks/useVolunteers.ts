@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 import type { Campus } from "@/types/profile";
-import type { VolunteerListResponse, VolunteerOptions } from "@/types/volunteer";
+import type { ClassListResponse, VolunteerListResponse, VolunteerOptions } from "@/types/volunteer";
 
 export interface UseVolunteersParams {
   search?: string;
@@ -33,4 +33,10 @@ export function useVolunteers({ search, campus, teams, roles }: UseVolunteersPar
 export function useVolunteerOptions() {
   const { data, mutate } = useSWR<VolunteerOptions>("/api/volunteers/options", fetcher);
   return { options: data ?? { teams: [], roles: [] }, refreshOptions: mutate };
+}
+
+// ADR-0041: `enabled` is false for people who can't assign classes.
+export function useClassAssignments(enabled: boolean) {
+  const { data, mutate } = useSWR<ClassListResponse>(enabled ? "/api/volunteers/classes" : null, fetcher);
+  return { classes: data, refreshClasses: mutate };
 }

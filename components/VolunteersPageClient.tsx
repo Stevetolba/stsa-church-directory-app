@@ -1,17 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp, Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { AdminActions } from "@/components/AdminActions";
+import { ClassAssignDialog } from "@/components/ClassAssignDialog";
 import { ComposeEmailDialog } from "@/components/ComposeEmailDialog";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/EmptyState";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
-import { useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
+import { useClassAssignments, useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
+import { canAssignClass, classLabel, presetClasses, type ClassManager } from "@/lib/classRules";
 import { teamsWithin } from "@/lib/ministryScope";
 import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteersToExportRows } from "@/lib/csv";
 import { sortVolunteers, VOLUNTEER_SORT_KEYS, type VolunteerSort, type VolunteerSortKey } from "@/lib/volunteerSort";
@@ -46,12 +48,15 @@ const secondaryButton =
 
 export function VolunteersPageClient({
   isAdmin,
+  mayAssignClasses,
   exportTeams,
   emailTeams,
   user,
   fromAddress,
 }: {
   isAdmin: boolean;
+  // Admins and Team Leads; the API decides which classes (ADR-0041).
+  mayAssignClasses: boolean;
   // Teams whose members may be exported ("all" for admins).
   exportTeams: "all" | string[];
   // Teams the person may email ("all" for admins).
@@ -111,6 +116,9 @@ export function VolunteersPageClient({
   const { data, error, isLoading, mutate } = useVolunteers({ search, campus, teams, roles });
   const { options, refreshOptions } = useVolunteerOptions();
   const volunteers = sortVolunteers(data?.volunteers ?? [], sort);
+
+  const { classes, refreshClasses } = useClassAssignments(mayAssignClasses);
+  const [assigning, setAssigning] = useState<VolunteerRow | null>(null);
 
   const [editing, setEditing] = useState<VolunteerRow | null>(null);
   const [adding, setAdding] = useState(false);
@@ -313,12 +321,10 @@ export function VolunteersPageClient({
             <thead>
               <tr className="border-b border-[#E4E8EC] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8A94A0]">
                 {COLUMNS.map((column) => (
-                  <SortableHeader
-                    key={column.key}
-                    column={column}
-                    sort={sort}
-                    onChange={(next) => setParams({ sort: next })}
-                  />
+                  <Fragment key={column.key}>
+                    <SortableHeader column={column} sort={sort} onChange={(next) => setParams({ sort: next })} />
+                    {column.key === "role" && classes && <th className="px-4 py-3">Class</th>}
+                  </Fragment>
                 ))}
                 {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
               </tr>
@@ -336,6 +342,9 @@ export function VolunteersPageClient({
                         {v.first_name} {v.last_name}
                       </>
                     )}
+                    {classes && v.can_sign_in === false && (
+                      <div className="whitespace-nowrap text-[11.5px] font-normal text-[#946200]">Needs access, ask an admin</div>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-[#5B7185]">{v.campuses.join(", ") || "—"}</td>
                   <td className="px-4 py-3">
@@ -344,6 +353,27 @@ export function VolunteersPageClient({
                   <td className="px-4 py-3">
                     <Chips values={v.ministry_roles} />
                   </td>
+                  {classes && (
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <Chips
+                          values={classes.assignments
+                            .filter((a) => a.profileId === v.id)
+                            .map((a) => `${a.campus} · ${classLabel(a)}`)}
+                        />
+                        {mayChangeClasses(classes.manager, v.teams) && (
+                          <button
+                            type="button"
+                            onClick={() => setAssigning(v)}
+                            aria-label={`Assign class to ${v.first_name} ${v.last_name}`}
+                            className="text-[12px] font-semibold text-[#5B7185] underline hover:text-brand-navy"
+                          >
+                            Assign class
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-[#5B7185]">{v.email || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[#5B7185]">{v.phone_number || "—"}</td>
                   {isAdmin && (
@@ -388,6 +418,18 @@ export function VolunteersPageClient({
         />
       )}
 
+      {assigning && classes && (
+        <ClassAssignDialog
+          volunteer={assigning}
+          manager={classes.manager}
+          assignments={classes.assignments.filter((a) => a.profileId === assigning.id)}
+          onChanged={async () => {
+            await refreshClasses();
+          }}
+          onClose={() => setAssigning(null)}
+        />
+      )}
+
       {isAdmin && (adding || editing) && (
         <VolunteerEditorModal
           existing={editing}
@@ -406,6 +448,13 @@ export function VolunteersPageClient({
         />
       )}
     </div>
+  );
+}
+
+// Whether there is any class this person could give or take from a volunteer.
+function mayChangeClasses(manager: ClassManager, teams: string[]) {
+  return (["Arlington", "Leesburg"] as const).some((campus) =>
+    presetClasses(campus).some((c) => canAssignClass(manager, teams, c))
   );
 }
 

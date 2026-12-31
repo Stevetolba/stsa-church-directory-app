@@ -127,6 +127,13 @@
       "when": 1796487053774,
       "tag": "0017_access_changed_event",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798741881280,
+      "tag": "0018_class_assignments",
+      "breakpoints": true
     }
   ]
 }

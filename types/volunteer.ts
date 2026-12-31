@@ -1,3 +1,4 @@
+import type { ClassManager, ClassSpec } from "@/lib/classRules";
 import type { Campus, MemberStatus } from "./profile";
 
 // The trimmed shape the Volunteers roster API returns — only what the roster
@@ -13,6 +14,7 @@ export interface VolunteerRow {
   campuses: Campus[];
   teams: string[];
   ministry_roles: string[];
+  can_sign_in?: boolean;
 }
 
 export interface VolunteerListResponse {
@@ -23,4 +25,16 @@ export interface VolunteerListResponse {
 export interface VolunteerOptions {
   teams: string[];
   roles: string[];
+}
+
+// ADR-0041: a volunteer's Sunday School class, with how many children are in it.
+export interface ClassRow extends ClassSpec {
+  id: string;
+  profileId: string;
+  kidCount: number;
+}
+
+export interface ClassListResponse {
+  manager: ClassManager;
+  assignments: ClassRow[];
 }
