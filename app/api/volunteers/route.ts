@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
+import { deriveAccess } from "@/lib/access";
+import { resolveRole } from "@/lib/roles";
 import { teamsWithin } from "@/lib/ministryScope";
 import { requireVolunteerRosterAccess } from "@/lib/rbac";
 import { FULL_ROSTER_PAGE_SIZE, searchProfiles } from "@/lib/subsplash";
@@ -50,6 +52,14 @@ export async function GET(request: NextRequest) {
       campuses: p.campuses ?? (p.campus ? [p.campus] : []),
       teams: p.teams ?? [],
       ministry_roles: p.ministry_roles ?? [],
+      // ADR-0041: flags a volunteer who can't use an assigned class yet.
+      can_sign_in:
+        !!p.email &&
+        (resolveRole(p.email) === "admin" ||
+          // A training-only "learner" can't open a class either.
+          !["learner", undefined].includes(
+            deriveAccess({ hasAccess: !!p.directory_access, role: p.directory_role })?.role
+          )),
     })),
   };
   return NextResponse.json(body);

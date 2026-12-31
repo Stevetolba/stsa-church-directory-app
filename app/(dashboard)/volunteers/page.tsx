@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { tierOf } from "@/lib/permissions";
 import { getFromAddress } from "@/lib/email";
 import { getScope } from "@/lib/viewerScope";
 import { hasRoster } from "@/lib/ministryScope";
@@ -16,6 +17,7 @@ export default async function VolunteersPage() {
   return (
     <VolunteersPageClient
       isAdmin={session?.user?.role === "admin"}
+      mayAssignClasses={["admin", "team_lead"].includes(tierOf(session?.user) ?? "")}
       exportTeams={scope.rosterExportTeams}
       emailTeams={scope.emailTeams}
       user={{

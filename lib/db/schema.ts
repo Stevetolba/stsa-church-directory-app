@@ -538,3 +538,26 @@ export const attendanceReportSends = pgTable(
 );
 
 export type AttendanceReportSendRow = typeof attendanceReportSends.$inferSelect;
+
+// ADR-0041: the Sunday School classes a volunteer follows up on. A class is a
+// campus plus a grade or age range (lib/classRules.ts), not a list of
+// children, so it keeps up with promotions.
+export const classAssignments = pgTable(
+  "class_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileId: text("profile_id").notNull(),
+    campus: text("campus").notNull(),
+    kind: text("kind").notNull(),
+    low: integer("low").notNull(),
+    high: integer("high").notNull(),
+    assignedByEmail: text("assigned_by_email").notNull(),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    onePerClass: unique("class_assignments_profile_class_unique").on(t.profileId, t.campus, t.kind, t.low, t.high),
+    campusCheck: check("class_assignments_campus_check", sql`${t.campus} in ('Arlington','Leesburg')`),
+    kindCheck: check("class_assignments_kind_check", sql`${t.kind} in ('grade','age')`),
+    rangeCheck: check("class_assignments_range_check", sql`${t.low} <= ${t.high}`),
+  })
+);
