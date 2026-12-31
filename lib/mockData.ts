@@ -1,4 +1,5 @@
 import type { Profile } from "@/types/profile";
+import { CHILDREN_YOUTH_CALENDAR_ID } from "./classCalendar";
 import type { Household } from "@/types/household";
 import type { AppEvent, EventSession } from "@/types/event";
 import type { CheckInRecord } from "@/types/attendance";
@@ -566,6 +567,7 @@ function buildMockEvents(now: Date): AppEvent[] {
         status: "published",
         check_in_enabled: true,
         sessions: series.sessions,
+        calendar_ids: series.seriesId.startsWith("series-ss-") ? [CHILDREN_YOUTH_CALENDAR_ID] : [],
       });
     }
   }
@@ -589,6 +591,29 @@ function buildMockEvents(now: Date): AppEvent[] {
     // A single adult-type session — exercises the auto adults-only roster
     // restriction alongside the hide-the-dropdown, single-session path.
     sessions: [{ id: "bible-study-adults", name: "Adults", type: "adult" }],
+  });
+
+  // Children & Youth events, one per campus and one for both (ADR-0044).
+  [
+    { id: "event-cy-hymns", title: "Kids Hymns Class", days: 3 },
+    { id: "event-cy-arl", title: "ARL KATW Craft Afternoon", days: 5 },
+    { id: "event-cy-lb", title: "LB KATW Game Day", days: 5 },
+  ].forEach(({ id, title, days }) => {
+    const start = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
+    events.push({
+      id,
+      series_id: id,
+      title,
+      start_at: start,
+      timezone: MOCK_TZ,
+      all_day: false,
+      occurrence_date: occurrenceDateInTz(start, MOCK_TZ),
+      source: "standard",
+      status: "published",
+      check_in_enabled: false,
+      sessions: [],
+      calendar_ids: [CHILDREN_YOUTH_CALENDAR_ID],
+    });
   });
 
   // A draft event (unpublished) to verify status filtering.
