@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Baby, Cake, Download, Mail } from "lucide-react";
+import { Backpack, Cake, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { SearchBar } from "@/components/SearchBar";
 import { PersonCard } from "@/components/PersonCard";
@@ -640,7 +640,7 @@ export function ChildrenPageClient({
       ) : view === "birthdays" ? (
         <BirthdayAgenda profiles={profiles} />
       ) : profiles.length === 0 ? (
-        <EmptyState icon={<Baby className="h-6 w-6" />} message={`No ${memberTypeNoun} match "${search}".`} />
+        <EmptyState icon={<Backpack className="h-6 w-6" />} message={`No ${memberTypeNoun} match "${search}".`} />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-[18px]">
           {profiles.map((profile, index) => (
