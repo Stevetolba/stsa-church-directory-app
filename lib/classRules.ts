@@ -40,6 +40,12 @@ const MINISTRY_RANGES: Record<string, ClassRange> = {
   [ministryKey("The Wave High School")]: { kind: "grade", low: 11, high: 14 },
 };
 
+// A Sunday School team is a ministry with classes of its own. Only its
+// volunteers and Team Leads may be given a class, whoever is assigning.
+export function onSundaySchoolTeam(teams: string[]): boolean {
+  return teams.some((t) => ministryKey(t) in MINISTRY_RANGES);
+}
+
 // Who is assigning. A Team Lead's `teams` are their ministries that have
 // access to children and families.
 export type ClassManager = { kind: "admin" } | { kind: "lead"; campuses: Campus[]; teams: string[] };
