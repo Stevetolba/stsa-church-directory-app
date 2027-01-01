@@ -37,7 +37,7 @@ nothing more.
 
 Saves were slow because every Subsplash write evicted the cached roster and the next `getHousehold` re-walked all profiles (15-40s). The portal and instant apply now:
 
-- read the household with `getHouseholdLive` (household + each member fetched directly, in parallel) instead of joining the full roster walk;
+- read the household with `getHousehold` (household + each member fetched directly, in parallel), which never joins the full roster walk;
 - write with `revalidate: false`, so a family's save doesn't evict the roster cache (staff lists may lag by up to `CACHE_REVALIDATE_SECONDS`);
 - apply each person's writes, the address write and the change-row updates in parallel;
 - look up the household name only when a new request is created.

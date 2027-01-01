@@ -354,7 +354,7 @@ async function buildProfilePatch(
 }
 
 // `instant` is the household self-update path (ADR-0031): writes there skip
-// evicting the cached roster and read the household live.
+// evicting the cached roster.
 async function defaultDeps(opts: { instant?: boolean } = {}): Promise<ApplyDeps> {
   const sub = await import("./subsplash");
   const write = opts.instant ? { revalidate: false } : undefined;
@@ -366,7 +366,7 @@ async function defaultDeps(opts: { instant?: boolean } = {}): Promise<ApplyDeps>
       const p = await sub.getProfile(id);
       return p?.address_parts as Record<string, string | undefined> | undefined;
     },
-    getHousehold: (id) => (opts.instant ? sub.getHouseholdLive(id) : sub.getHousehold(id)),
+    getHousehold: (id) => sub.getHousehold(id),
   };
 }
 
