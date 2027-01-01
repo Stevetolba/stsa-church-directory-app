@@ -2441,6 +2441,11 @@ export async function listHouseholds(params: ListHouseholdsParams): Promise<Hous
   return filterAndPaginateHouseholds(all, params);
 }
 
+// include=members never embeds a member's latest-membership-status-change
+// (confirmed against the live API, including nested include attempts), so each
+// member is read directly: a household is a handful of people, fetched in
+// parallel. Joining them from the full cached roster instead made the page shown
+// right after a save wait 15-40s, because the save had just evicted that cache.
 export async function getHousehold(id: string): Promise<Household | null> {
   if (USE_MOCK_DATA) {
     const household = mockHouseholds.find((h) => h.id === id);
@@ -2455,33 +2460,12 @@ export async function getHousehold(id: string): Promise<Household | null> {
     const raw = await subsplashFetch<RawHousehold>(`/people/v1/households/${id}?include=members,address`);
     const household = mapHousehold(raw);
     if (household.members?.length) {
-      // include=members never embeds a member's latest-membership-status-
-      // change (confirmed against the live API, including nested include
-      // attempts), so every member showed as "Visitor" via mapProfile's
-      // fallback. The (separately cached) profiles walk already has the
-      // correct status for each — swap in that copy where available.
-      const cachedProfiles = await getCachedProfiles();
-      const byId = new Map(cachedProfiles.map((p) => [p.id, p]));
-      household.members = household.members.map((m) => byId.get(m.id) ?? m);
-    }
-    return household;
-  } catch {
-    return null;
-  }
-}
-
-// The household as Subsplash has it right now, for the self-update portal.
-// getHousehold() joins members from the full cached roster walk (only to get
-// membership status), which is a cold 15-40s walk after any write. Here each
-// member is read directly instead: a household is a handful of people, fetched
-// in parallel, and the data is live rather than up to 5 minutes old.
-export async function getHouseholdLive(id: string): Promise<Household | null> {
-  if (USE_MOCK_DATA) return getHousehold(id);
-  try {
-    const raw = await subsplashFetch<RawHousehold>(`/people/v1/households/${id}?include=members,address`);
-    const household = mapHousehold(raw);
-    if (household.members?.length) {
-      household.members = await Promise.all(household.members.map(async (m) => (await getProfile(m.id)) ?? m));
+      household.members = await Promise.all(
+        household.members.map(async (m) => {
+          const profile = await getProfile(m.id);
+          return profile ? { ...profile, household_name: household.name } : m;
+        })
+      );
     }
     return household;
   } catch {
