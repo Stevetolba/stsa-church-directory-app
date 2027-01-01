@@ -8,6 +8,7 @@ import {
   CLASS_CAMPUSES,
   classLabel,
   gradeName,
+  onSundaySchoolTeam,
   presetClasses,
   RANGE_LIMITS,
   type ClassManager,
@@ -144,7 +145,9 @@ export function ClassAssignDialog({
           </ul>
         )}
 
-        {campuses.length === 0 ? (
+        {!onSundaySchoolTeam(volunteer.teams) ? (
+          <p className="text-[13.5px] text-[#5B7185]">Only Sunday School team members can be given a class.</p>
+        ) : campuses.length === 0 ? (
           <p className="text-[13.5px] text-[#5B7185]">There is no class you can assign to this person.</p>
         ) : (
           <div className="flex flex-col gap-3 border-t border-[#E4E8EC] pt-4">

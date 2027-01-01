@@ -8,7 +8,8 @@ Volunteers follow up on the children in their own class. That needs a record of 
 
 ## Decision
 - `class_assignments` stores a volunteer's profile id, a campus, and a grade range or (Tim's Tots) an age range. Children are matched when read, so they move classes as their grade or age changes. Former Attenders are left out.
-- Admins assign any class. A Team Lead assigns or removes classes for volunteers who share one of their ministries, at the lead's own campus, within the grades or ages those shared ministries cover (`lib/classRules.ts`). The ministry must still have "Children and families" access (ADR-0036).
+- Only volunteers and Team Leads on a Sunday School team (Tim's Tots, KATW, The Wave Middle School, The Wave High School) can be given a class. A class kept after leaving those teams isn't removed automatically; an admin can remove it.
+- Admins assign any class to them. A Team Lead assigns or removes classes for volunteers who share one of their ministries, at the lead's own campus, within the grades or ages those shared ministries cover (`lib/classRules.ts`). The ministry must still have "Children and families" access (ADR-0036).
 - Changes are logged as `access_changed`, because a class will open its children's follow-up logs.
 - Assigning a class doesn't grant sign-in or ministry access, and doesn't narrow which children a volunteer can already open.
 

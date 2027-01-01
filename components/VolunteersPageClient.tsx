@@ -14,7 +14,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
 import { useClassAssignments, useVolunteerOptions, useVolunteers } from "@/hooks/useVolunteers";
-import { canAssignClass, classLabel, presetClasses, type ClassManager } from "@/lib/classRules";
+import { canAssignClass, classLabel, onSundaySchoolTeam, presetClasses, type ClassManager } from "@/lib/classRules";
 import { teamsWithin } from "@/lib/ministryScope";
 import { downloadCsv, toCsv, VOLUNTEER_EXPORT_COLUMNS, volunteersToExportRows } from "@/lib/csv";
 import { sortVolunteers, VOLUNTEER_SORT_KEYS, type VolunteerSort, type VolunteerSortKey } from "@/lib/volunteerSort";
@@ -362,7 +362,9 @@ export function VolunteersPageClient({
                             .filter((a) => a.profileId === v.id)
                             .map((a) => `${a.campus} · ${classLabel(a)}`)}
                         />
-                        {mayChangeClasses(classes.manager, v.teams) && (
+                        {/* A class left over from a former team can still be removed. */}
+                        {mayChangeClasses(classes.manager, v.teams) &&
+                          (onSundaySchoolTeam(v.teams) || classes.assignments.some((a) => a.profileId === v.id)) && (
                           <button
                             type="button"
                             onClick={() => setAssigning(v)}

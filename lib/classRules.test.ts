@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { canAssignClass, childInClass, childrenInClasses, classLabel, type ClassManager, type ClassSpec } from "./classRules";
+import { canAssignClass, childInClass, childrenInClasses, classLabel, onSundaySchoolTeam, type ClassManager, type ClassSpec } from "./classRules";
 import type { Profile } from "@/types/profile";
 
 const arlington45: ClassSpec = { campus: "Arlington", kind: "grade", low: 6, high: 7 };
 const admin: ClassManager = { kind: "admin" };
 const lead: ClassManager = { kind: "lead", campuses: ["Arlington"], teams: ["KATW"] };
+
+describe("onSundaySchoolTeam", () => {
+  it("accepts a member of any children's ministry, however it's spelled", () => {
+    for (const team of ["Tim's Tots", "Tims Tots", "KATW", "The Wave Middle School", "the wave  high school"]) {
+      expect(onSundaySchoolTeam(["Choir", team])).toBe(true);
+    }
+  });
+
+  it("refuses everyone else", () => {
+    expect(onSundaySchoolTeam([])).toBe(false);
+    expect(onSundaySchoolTeam(["Choir", "Welcome"])).toBe(false);
+  });
+});
 
 describe("canAssignClass", () => {
   it("lets an admin assign anything", () => {
