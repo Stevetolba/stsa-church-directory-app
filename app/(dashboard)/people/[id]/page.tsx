@@ -1,7 +1,7 @@
 import { InviteSingleButton } from "@/components/training/InviteSingleButton";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Mail, MapPin, Phone, Pencil } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Mail, MapPin, Phone, Pencil, UserPlus } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
 import { getHousehold, getProfile, profileVisibleToVolunteer } from "@/lib/subsplash";
@@ -135,6 +135,7 @@ export default async function PersonDetailPage({ params }: { params: { id: strin
                   key={email}
                   icon={<Mail className="h-4 w-4 shrink-0 text-[#97A9B8]" />}
                   value={email}
+                  kind="email"
                 />
               ))}
               {phones.map((phone) => (
@@ -142,16 +143,25 @@ export default async function PersonDetailPage({ params }: { params: { id: strin
                   key={phone}
                   icon={<Phone className="h-4 w-4 shrink-0 text-[#97A9B8]" />}
                   value={phone}
+                  kind="phone"
                 />
               ))}
               {address && (
                 <CopyableField
                   icon={<MapPin className="h-4 w-4 shrink-0 text-[#97A9B8]" />}
                   value={address}
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+                  kind="address"
                 />
               )}
             </div>
+            <a
+              href={`/api/profiles/${profile.id}/vcard`}
+              download
+              className="mt-3 inline-flex items-center gap-2 rounded-[10px] border border-[#CBD2D9] px-4 py-2 text-[13.5px] font-semibold text-brand-navy hover:bg-[#F5F7F9]"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Add to Contacts
+            </a>
           </Section>
 
           <div className="h-px bg-[#E4E8EC]" />

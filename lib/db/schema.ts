@@ -13,6 +13,7 @@
 
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -581,4 +582,28 @@ export const followUps = pgTable(
     childIdx: index("follow_ups_child_idx").on(t.childProfileId, t.contactedOn),
     kindCheck: check("follow_ups_kind_check", sql`${t.kind} in ('call','text','visit','in_person')`),
   })
+);
+
+// ADR-0045: a passkey (Face ID / Touch ID) someone registered while signed in.
+// It only proves who they are; their access is re-checked at every sign-in.
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    // The WebAuthn credential id, base64url.
+    id: text("id").primaryKey(),
+    email: text("email").notNull(),
+    name: text("name"),
+    // Set for a learner, whose identity is one profile on a shared email (ADR-0025).
+    learnerProfileId: text("learner_profile_id"),
+    publicKey: text("public_key").notNull(),
+    counter: bigint("counter", { mode: "number" }).notNull().default(0),
+    transports: jsonb("transports").$type<string[]>().notNull().default([]),
+    label: text("label").notNull(),
+    // Last time this person signed in with Google. Church accounts need a
+    // recent one, so a disabled account stops working.
+    googleVerifiedAt: timestamp("google_verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => ({ emailIdx: index("passkeys_email_idx").on(t.email) })
 );

@@ -13,6 +13,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   Contact,
+  Fingerprint,
   GraduationCap,
   HeartHandshake,
   History,
@@ -181,6 +182,14 @@ function SidebarContent({
       </nav>
 
       <div className="mt-auto border-t border-white/[0.12] pt-5">
+        <Link
+          href="/passkeys"
+          onClick={onNavigate}
+          className="mb-1 flex items-center gap-[11px] rounded-[9px] px-3 py-2 text-[13px] font-medium text-[#B7C3CF] hover:bg-white/5"
+        >
+          <Fingerprint className="h-4 w-4 text-[#7C8FA0]" />
+          Face ID / Touch ID
+        </Link>
         <div className="flex items-center gap-2.5 px-3 py-[9px]">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2E4E6E] text-[11px] font-bold text-[#8FD9FA]">
             {initialsOf(user.name)}

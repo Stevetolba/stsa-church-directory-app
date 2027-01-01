@@ -35,6 +35,9 @@ declare module "next-auth" {
       // (ADR-0023) — training progress/enrollment is keyed on this, same as
       // checkIns.profileId. Undefined only if the email lookup failed.
       profileId?: string;
+      // ADR-0045: when this person last signed in with Google (epoch ms),
+      // carried through passkey sign-ins.
+      googleVerifiedAt?: number;
     } & DefaultSession["user"];
   }
 }

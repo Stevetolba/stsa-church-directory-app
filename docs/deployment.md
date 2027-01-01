@@ -113,3 +113,9 @@ System Settings → Notifications.
   (`buildCampusFieldInput`). If a campus value has never appeared on any
   profile, setting it returns HTTP 422 with a clear message rather than a bad
   write.
+
+## Passkeys (ADR-0045)
+
+Run `npm run db:migrate` against the production database to create the
+`passkeys` table (`drizzle/0020_passkeys.sql`). Until then, Face ID / Touch ID
+setup and sign-in don't work; other sign-in methods are unaffected.

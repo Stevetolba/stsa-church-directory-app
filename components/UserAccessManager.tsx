@@ -5,6 +5,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { KeyRound, Search, UserPlus, X } from "lucide-react";
+import { ContactActions, ContactText } from "@/components/ContactLinks";
 import { EmptyState } from "@/components/EmptyState";
 import {
   ACCESS_LEVELS,
@@ -209,7 +210,8 @@ export function UserAccessManager() {
                     ))}
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px] text-[#8A94A0]">
-                    {u.name !== u.email && <span className="break-all">{u.email}</span>}
+                    {u.name !== u.email && <ContactText kind="email" text={u.email} className="break-all" />}
+                    <ContactActions kind="email" text={u.email} name={u.name} />
                     <span>{formatLastSignIn(u.lastSignIn)}</span>
                     {u.sharedWith.length > 0 && <span>Email shared with {u.sharedWith.join(", ")}</span>}
                   </div>

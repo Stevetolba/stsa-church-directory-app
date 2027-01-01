@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDown, ArrowLeft, ArrowUp, Mail, Plus, Trash2 } from "lucide-react";
+import { ContactText } from "@/components/ContactLinks";
 import { Button } from "@/components/ui/button";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { UpdateSubsplashButton } from "@/components/training/UpdateSubsplashButton";
@@ -458,7 +459,7 @@ function Roster({ courseId, courseTitle, published }: { courseId: string; course
             <div className="min-w-0">
               <div className="font-medium">{r.displayName}</div>
               <div className="truncate text-xs text-muted-foreground">
-                {r.email}
+                {r.email && <ContactText kind="email" text={r.email} />}
                 {r.lastRemindedAt && ` · Last reminded ${new Date(r.lastRemindedAt).toLocaleDateString()}`}
               </div>
             </div>

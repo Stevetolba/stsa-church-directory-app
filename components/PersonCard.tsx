@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import type { Profile } from "@/types/profile";
 import { AVATAR_TINTS, initialsOf } from "@/lib/avatar";
+import { ContactActions, ContactText } from "@/components/ContactLinks";
 import { StatusBadge } from "@/components/StatusBadge";
 import { calculateAge } from "@/lib/age";
 import { campusesOf } from "@/lib/household";
@@ -31,9 +32,8 @@ export function PersonCard({ profile, index }: { profile: Profile; index: number
   const gradeOrAge = childGradeOrAge(profile);
 
   return (
-    <Link
-      href={`/people/${profile.id}`}
-      className="flex cursor-pointer flex-col gap-3.5 rounded-[14px] border border-[#CBD2D9] bg-white p-5 shadow-[0_1px_3px_rgba(26,58,92,0.05)]"
+    <div
+      className="relative flex cursor-pointer flex-col gap-3.5 rounded-[14px] border border-[#CBD2D9] bg-white p-5 shadow-[0_1px_3px_rgba(26,58,92,0.05)]"
     >
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-3">
@@ -44,9 +44,12 @@ export function PersonCard({ profile, index }: { profile: Profile; index: number
             {initialsOf(profile.first_name, profile.last_name)}
           </div>
           <div className="min-w-0">
-            <div className="truncate font-heading text-[17px] font-semibold text-brand-navy">
+            <Link
+              href={`/people/${profile.id}`}
+              className="block truncate font-heading text-[17px] font-semibold text-brand-navy after:absolute after:inset-0"
+            >
               {profile.first_name} {profile.last_name}
-            </div>
+            </Link>
             {householdCampus && (
               <div className="mt-0.5 truncate text-[12.5px] text-[#8A94A0]">{householdCampus}</div>
             )}
@@ -62,20 +65,26 @@ export function PersonCard({ profile, index }: { profile: Profile; index: number
         </div>
       </div>
 
-      <div className="h-px bg-[#E4E8EC]" />
+      {(profile.email || profile.phone_number) && <div className="h-px bg-[#E4E8EC]" />}
 
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2.5 text-[13.5px] text-[#3E5670]">
-          <Mail className="h-[13px] w-[13px] shrink-0 text-[#97A9B8]" />
-          <span className="truncate">{profile.email}</span>
-        </div>
+        {profile.email && (
+          <div className="flex items-center gap-2.5 text-[13.5px] text-[#3E5670]">
+            <Mail className="h-[13px] w-[13px] shrink-0 text-[#97A9B8]" />
+            <ContactText kind="email" text={profile.email} className="flex-1 truncate" />
+            <ContactActions kind="email" text={profile.email} name={profile.first_name} />
+          </div>
+        )}
         {profile.phone_number && (
           <div className="flex items-center gap-2.5 text-[13.5px] text-[#3E5670]">
             <Phone className="h-[13px] w-[13px] shrink-0 text-[#97A9B8]" />
-            <span>{profile.phone_number}</span>
+            <span className="flex-1">
+              <ContactText kind="phone" text={profile.phone_number} />
+            </span>
+            <ContactActions kind="phone" text={profile.phone_number} name={profile.first_name} />
           </div>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

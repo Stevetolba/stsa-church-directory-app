@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Home } from "lucide-react";
 import type { Household } from "@/types/household";
 import { AVATAR_TINTS, initialsOf } from "@/lib/avatar";
+import { ContactActions, ContactText } from "@/components/ContactLinks";
 import { householdCampuses } from "@/lib/household";
 
 // Pixel values transcribed from design/README.md §Household card grid.
@@ -51,7 +52,12 @@ export function HouseholdCard({ household }: { household: Household }) {
 
       <div className="h-px bg-[#E4E8EC]" />
 
-      {household.address && <div className="text-[13.5px] text-[#3E5670]">{household.address}</div>}
+      {household.address && (
+        <div className="flex items-center justify-between gap-2.5 text-[13.5px] text-[#3E5670]">
+          <ContactText kind="address" text={household.address} />
+          <ContactActions kind="address" text={household.address} name={household.name} />
+        </div>
+      )}
 
       {previewMembers.length > 0 && (
         <div className="flex items-center">

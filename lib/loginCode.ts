@@ -64,7 +64,7 @@ export interface LearnerCandidate {
 // one course. A person removed from every course keeps the Learner role
 // (an admin can't clear it from here, ADR-0023), so enrollment is what
 // actually shuts them out.
-async function eligibleLearners(email: string): Promise<LearnerCandidate[]> {
+export async function eligibleLearners(email: string): Promise<LearnerCandidate[]> {
   const profiles = await listLearnerProfilesByEmail(email);
   const out: LearnerCandidate[] = [];
   for (const p of profiles) {
