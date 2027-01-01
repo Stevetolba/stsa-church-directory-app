@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Baby,
+  Backpack,
   BarChart3,
   BookOpen,
   Cake,
@@ -62,7 +62,7 @@ const NAV_ITEMS: Array<{
   {
     href: "/children",
     label: "Children and Youth",
-    icon: Baby,
+    icon: Backpack,
     roles: ["admin", "staff", "volunteer"],
     needs: "showChildren",
   },

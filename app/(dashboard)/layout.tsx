@@ -3,8 +3,8 @@ import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
 import { hasRoster } from "@/lib/ministryScope";
 import { myClasses } from "@/lib/myClass";
-import { ClassTabBar } from "@/components/ClassTabBar";
 import { Sidebar } from "@/components/Sidebar";
+import { TabBar } from "@/components/TabBar";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -16,7 +16,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [scope, classes] = await Promise.all([getScope(session.user), myClasses(session.user)]);
   const hasClass = classes.length > 0;
-  const showTabs = hasClass && session.user.role === "volunteer";
+  const tabs =
+    session.user.role === "admin"
+      ? "admin"
+      : hasClass && session.user.role === "volunteer"
+        ? "class"
+        : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-background lg:flex-row">
@@ -31,10 +36,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
           showAdults: scope.adultView,
         }}
       />
-      <main className={`min-w-0 flex-1 px-4 ${showTabs ? "pb-24" : "pb-10"} pt-6 sm:px-6 lg:px-11 lg:pb-[60px] lg:pt-9`}>
+      <main className={`min-w-0 flex-1 px-4 ${tabs ? "pb-24" : "pb-10"} pt-6 sm:px-6 lg:px-11 lg:pb-[60px] lg:pt-9`}>
         {children}
       </main>
-      {showTabs && <ClassTabBar />}
+      {tabs && <TabBar variant={tabs} />}
     </div>
   );
 }

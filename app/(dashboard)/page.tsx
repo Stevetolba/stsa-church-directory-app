@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Baby, Cake, CalendarCheck, Contact, Home, Search, Users } from "lucide-react";
+import { Backpack, Cake, CalendarCheck, Contact, Home, Search, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
@@ -191,7 +191,7 @@ function VolunteerDashboard({ name, showAdults }: { name: string | null; showAdu
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <ActionCard
           href="/children"
-          icon={Baby}
+          icon={Backpack}
           title="Browse Children and Youth"
           description="Search and view children and youth profiles."
         />
@@ -222,7 +222,7 @@ async function StaffStatPills({
 
 async function VolunteerStatPill({ childrenPromise }: { childrenPromise: Promise<ProfileSearchResult> }) {
   const { total: childCount } = await childrenPromise;
-  return <StatPill href="/children" icon={Baby} label="Children" value={childCount} />;
+  return <StatPill href="/children" icon={Backpack} label="Children" value={childCount} />;
 }
 
 async function TodaysEventsSection({
