@@ -12,7 +12,7 @@ import type { Campus, DirectoryRole, HouseholdRole, MemberStatus, Profile } from
 import type { Household, HouseholdAddress } from "@/types/household";
 import { getServiceToken } from "./subsplashToken";
 import { mockHouseholds, mockProfiles } from "./mockData";
-import { formatAddressParts, householdCampus, householdMemberType, parseAddressString } from "./household";
+import { formatAddressParts, campusesOf, householdCampuses, householdMemberType, parseAddressString } from "./household";
 import { MAX_GRADE_VALUE, MIN_GRADE_VALUE, gradeLabelForValue, gradeValueForGraduationYear } from "./grades";
 import { calculateAge } from "./age";
 import { matchesBirthdayRange, type BirthdayRange } from "./birthdays";
@@ -311,7 +311,7 @@ function findCampusField(
 function extractCampuses(customFields: RawCustomFieldValue[] | undefined): Campus[] {
   const field = findCampusField(customFields);
   // A profile can have multiple campus choices selected at once (confirmed
-  // against the live org) — our model only supports one, so pick the first
+  // against the live org) — so keep every
   // recognized value rather than requiring an exact single-choice match.
   const choiceNames =
     field?.value.choices?.map((c) => c.name) ?? (field?.value.choice ? [field.value.choice.name] : []);
@@ -782,7 +782,7 @@ export function filterAndPaginateProfiles(
     // they have, not just the first.
     const matchesCampus =
       !campus?.length ||
-      (p.campuses ?? (p.campus ? [p.campus] : [])).some((c) => campus.includes(c));
+      campusesOf(p).some((c) => campus.includes(c));
     const matchesTeams = !teams?.length || (p.teams ?? []).some((t) => teams.includes(t));
     const matchesMinistryRoles =
       !ministryRoles?.length || (p.ministry_roles ?? []).some((r) => ministryRoles.includes(r));
@@ -939,8 +939,8 @@ export function filterAndPaginateHouseholds(
 
   const filtered = all.filter((h) => {
     const members = h.members ?? [];
-    const representativeCampus = householdCampus(h);
-    const matchesCampus = !campus?.length || (!!representativeCampus && campus.includes(representativeCampus));
+    const representativeCampuses = householdCampuses(h);
+    const matchesCampus = !campus?.length || representativeCampuses.some((c) => campus.includes(c));
     const matchesSearch =
       !needle ||
       [h.name ?? "", h.address ?? ""].some((field) => field.toLowerCase().includes(needle));

@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { getRequest, listChanges } from "@/lib/householdUpdates";
 import { buildReviewGroups } from "@/lib/householdUpdateReview";
 import { findDuplicateCandidates, parseCampuses } from "@/lib/householdUpdateLogic";
-import { householdCampus } from "@/lib/household";
+import { householdCampuses } from "@/lib/household";
 import type { Campus } from "@/types/profile";
 import { getHousehold, searchProfiles } from "@/lib/subsplash";
 import { HouseholdUpdateReview } from "@/components/household/HouseholdUpdateReview";
@@ -20,11 +20,11 @@ export default async function HouseholdUpdateDetailPage({ params }: { params: { 
 
   // The campus picker for each new member starts on an earlier pick if there
   // is one, otherwise on the household's campus.
-  const familyCampus = household ? householdCampus(household) : undefined;
+  const familyCampuses = household ? householdCampuses(household) : [];
   const initialCampuses: Record<string, Campus[]> = {};
   for (const g of groups.filter((x) => x.type === "new_member")) {
     const picked = parseCampuses(changes.find((c) => c.subjectId === g.subjectId && c.field === "campus")?.newValue);
-    initialCampuses[g.subjectId] = picked.length ? picked : familyCampus ? [familyCampus] : [];
+    initialCampuses[g.subjectId] = picked.length ? picked : familyCampuses;
   }
 
   // Possible existing people for each proposed new member, so the admin can

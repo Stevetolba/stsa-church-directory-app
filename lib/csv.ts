@@ -5,7 +5,7 @@ import type { ChildWithParents } from "@/lib/subsplash";
 import type { CheckInRecord } from "@/types/attendance";
 import type { SeriesFrequencyPerson } from "@/lib/attendance";
 import { timeLabelInTz } from "@/lib/eventTime";
-import { householdCampus } from "@/lib/household";
+import { campusesOf, householdCampuses } from "@/lib/household";
 
 // Minimal CSV encoder — no dependency needed for the flat, string-only rows
 // this app exports. RFC 4180: quote a field if it contains a comma, quote,
@@ -59,7 +59,7 @@ export function profileToExportRow(profile: Profile): Record<string, string> {
     email: profile.email,
     phone: profile.phone_number ?? "",
     status: profile.status,
-    campus: profile.campus ?? "",
+    campus: campusesOf(profile).join("; "),
     household: profile.household_name ?? "",
     household_role: profile.household_role ?? "",
     grade: profile.academic_grade ?? "",
@@ -121,7 +121,7 @@ export function householdsToExportRows(households: Household[]): Record<string, 
     const base = {
       household_name: household.name ?? "",
       household_address: household.address ?? "",
-      household_campus: householdCampus(household) ?? "",
+      household_campus: householdCampuses(household).join("; "),
     };
     const members = household.members ?? [];
     if (members.length === 0) {

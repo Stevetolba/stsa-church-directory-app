@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Home } from "lucide-react";
 import type { Household } from "@/types/household";
 import { AVATAR_TINTS, initialsOf } from "@/lib/avatar";
-import { householdCampus } from "@/lib/household";
+import { householdCampuses } from "@/lib/household";
 
 // Pixel values transcribed from design/README.md §Household card grid.
 //
@@ -17,7 +17,7 @@ import { householdCampus } from "@/lib/household";
 // still win the hit-test over the areas they occupy.
 
 export function HouseholdCard({ household }: { household: Household }) {
-  const campus = householdCampus(household);
+  const campus = householdCampuses(household).join(", ");
   const memberCount = household.members?.length ?? 0;
   const previewMembers = household.members?.slice(0, 4) ?? [];
 

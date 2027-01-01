@@ -4,6 +4,7 @@ import type { Profile } from "@/types/profile";
 import { avatarTintForId, initialsOf } from "@/lib/avatar";
 import { groupProfilesByUpcomingBirthday } from "@/lib/birthdays";
 import { EmptyState } from "@/components/EmptyState";
+import { campusesOf } from "@/lib/household";
 
 // A Google-Calendar-"Schedule"-style agenda: birthdays grouped by upcoming
 // date (not paginated — an agenda is meant to be scrolled through, not
@@ -31,7 +32,7 @@ export function BirthdayAgenda({ profiles }: { profiles: Profile[] }) {
           <div className="flex flex-col gap-2">
             {group.entries.map(({ profile, turningAge }) => {
               const tint = avatarTintForId(profile.id);
-              const householdCampus = [profile.household_name, profile.campus].filter(Boolean).join(" · ");
+              const householdCampus = [profile.household_name, campusesOf(profile).join(", ")].filter(Boolean).join(" · ");
               return (
                 <Link
                   key={profile.id}

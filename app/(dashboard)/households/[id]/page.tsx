@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { getScope } from "@/lib/viewerScope";
 import { getHousehold, householdVisibleToVolunteer } from "@/lib/subsplash";
 import { avatarTintForId, initialsOf } from "@/lib/avatar";
-import { householdCampus } from "@/lib/household";
+import { householdCampuses } from "@/lib/household";
 import { StatusBadge } from "@/components/StatusBadge";
 import { CopyableField } from "@/components/CopyableField";
 import { HouseholdTypeBadge } from "@/components/HouseholdTypeBadge";
@@ -41,7 +41,7 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
     redirect("/children");
   }
 
-  const campus = householdCampus(household);
+  const campus = householdCampuses(household).join(", ");
   const members = household.members ?? [];
   const backHref = isVolunteer ? "/children" : "/households";
   const backLabel = isVolunteer ? "Children" : "Households";
