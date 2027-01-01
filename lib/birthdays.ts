@@ -83,6 +83,23 @@ export function groupProfilesByUpcomingBirthday(
   return groupList.sort((a, b) => a.daysUntil - b.daysUntil);
 }
 
+// The birthdays falling in one "YYYY-MM" month, by "YYYY-MM-DD" date, for the
+// month calendars. Feb 29 rolls to Mar 1 outside leap years, as on the agenda.
+export function birthdaysInMonth(profiles: Profile[], month: string): Map<string, BirthdayEntry[]> {
+  const year = Number(month.slice(0, 4));
+  const entries: { date: string; entry: BirthdayEntry }[] = [];
+  for (const profile of profiles) {
+    const parts = parseIsoDateParts(profile.date_of_birth ?? "");
+    if (!parts || year < parts.year) continue;
+    const date = new Date(Date.UTC(year, parts.month - 1, parts.day)).toISOString().slice(0, 10);
+    if (date.startsWith(month)) entries.push({ date, entry: { profile, turningAge: year - parts.year } });
+  }
+  entries.sort((a, b) => a.date.localeCompare(b.date) || a.entry.profile.last_name.localeCompare(b.entry.profile.last_name));
+  const byDate = new Map<string, BirthdayEntry[]>();
+  for (const { date, entry } of entries) byDate.set(date, [...(byDate.get(date) ?? []), entry]);
+  return byDate;
+}
+
 // --- Birthday filter (People page) ---
 
 export type BirthdayRange = "today" | "this_week" | "this_month" | "next_month";

@@ -1,6 +1,7 @@
 // ADR-0044: what goes on a class volunteer's month calendar. Pure and
 // client-safe.
 
+import { birthdaysInMonth } from "./birthdays";
 import { timeLabelInTz } from "./eventTime";
 import type { AppEvent } from "@/types/event";
 import type { Campus, Profile } from "@/types/profile";
@@ -44,23 +45,15 @@ export function monthGrid(month: string): (string | null)[][] {
 }
 
 function birthdays(month: string, children: Profile[]): CalendarItem[] {
-  const year = Number(month.slice(0, 4));
-  const out: CalendarItem[] = [];
-  for (const child of children) {
-    const [born, m, d] = (child.date_of_birth ?? "").split("-").map(Number);
-    if (!born || !m || !d || year < born) continue;
-    // Feb 29 rolls to Mar 1 outside leap years, as on the birthdays agenda.
-    const date = new Date(Date.UTC(year, m - 1, d)).toISOString().slice(0, 10);
-    if (!date.startsWith(month)) continue;
-    out.push({
-      kind: "birthday",
+  return Array.from(birthdaysInMonth(children, month)).flatMap(([date, entries]) =>
+    entries.map(({ profile, turningAge }) => ({
+      kind: "birthday" as const,
       date,
-      title: `${child.first_name} ${child.last_name}`,
-      profileId: child.id,
-      turning: year - born,
-    });
-  }
-  return out;
+      title: `${profile.first_name} ${profile.last_name}`,
+      profileId: profile.id,
+      turning: turningAge,
+    }))
+  );
 }
 
 const ORDER: Record<CalendarItem["kind"], number> = { birthday: 0, sunday_school: 1, event: 2 };

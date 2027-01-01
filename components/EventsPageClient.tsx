@@ -7,6 +7,9 @@ import { SearchBar } from "@/components/SearchBar";
 import { EmptyState } from "@/components/EmptyState";
 import { EventCard } from "@/components/EventCard";
 import { EventAgenda } from "@/components/EventAgenda";
+import { EventsCalendar } from "@/components/EventsCalendar";
+import { ViewToggle } from "@/components/ViewToggle";
+import { useCalendarView } from "@/hooks/useCalendarView";
 import { useEvents } from "@/hooks/useEvents";
 import { occurrenceDateInTz, windowState } from "@/lib/eventTime";
 import type { CalendarSyncRun } from "@/lib/calendarSync";
@@ -104,6 +107,9 @@ export function EventsPageClient({
   canViewClassReports: boolean;
 }) {
   const [search, setSearch] = useState("");
+  // Synthesized repeating occurrences reach about 400 days back and 180 ahead
+  // (lib/events.ts), so the arrows stop inside that.
+  const view = useCalendarView(12, 5);
   // Fetch from today onward — this surface is about now and upcoming.
   const today = occurrenceDateInTz(new Date().toISOString(), "America/New_York");
   const { events, isLoading } = useEvents({ from: today, search: search || undefined });
@@ -140,7 +146,22 @@ export function EventsPageClient({
         />
       </div>
 
-      {isLoading ? (
+      <div className="mb-4">
+        <ViewToggle calendar={view.calendar} listHref={view.listHref} calendarHref={view.calendarHref} />
+      </div>
+
+      {view.calendar ? (
+        <EventsCalendar
+          search={search}
+          role={role}
+          canViewClassReports={canViewClassReports}
+          month={view.month}
+          first={view.first}
+          last={view.last}
+          today={view.today}
+          hrefFor={view.monthHref}
+        />
+      ) : isLoading ? (
         <div className="py-[60px] text-center text-[14.5px] text-[#8A94A0]">Loading events…</div>
       ) : events.length === 0 ? (
         <EmptyState
