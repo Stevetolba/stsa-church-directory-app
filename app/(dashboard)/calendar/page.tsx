@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { recordAccessEvent } from "@/lib/accessLog";
 import { listCanceledDates } from "@/lib/canceledClasses";
-import { buildCalendar, monthGrid, shiftMonth, type CalendarItem } from "@/lib/classCalendar";
+import { buildCalendar, shiftMonth, type CalendarItem } from "@/lib/classCalendar";
 import { churchTodayKey } from "@/lib/churchTime";
 import { listEvents } from "@/lib/events";
 import { classChildren, myClasses, sundaySchoolSeries } from "@/lib/myClass";
 import { EmptyState } from "@/components/EmptyState";
+import { calendarCard, dayLabel, MonthCalendar } from "@/components/MonthCalendar";
 
-const card = "rounded-[14px] border border-[#CBD2D9] bg-white";
 const DOT: Record<CalendarItem["kind"], string> = {
   sunday_school: "bg-brand-navy",
   event: "bg-[#2F8F9D]",
@@ -23,9 +22,6 @@ const LEGEND: [CalendarItem["kind"], string][] = [
 ];
 // How far the arrows go either side of this month.
 const MONTHS_EITHER_SIDE = 6;
-
-const dayLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
 // ADR-0044: a month of Sunday School, Children & Youth events and the class's
 // birthdays.
@@ -67,84 +63,29 @@ export default async function CalendarPage({ searchParams }: { searchParams: { m
   ]);
   const byDate = buildCalendar({ month, events: events ?? [], children, campuses, sundaySchool });
 
-  const arrow = "flex h-9 w-9 items-center justify-center rounded-full border border-[#CBD2D9] text-brand-navy";
+  const days = new Map(
+    Array.from(byDate, ([date, items]) => [
+      date,
+      {
+        dots: Array.from(new Set(items.map((item) => DOT[item.kind]))),
+        titles: items.map((item) => item.title),
+      },
+    ])
+  );
   return (
     <div className="mx-auto max-w-[640px]">
       <h1 className="font-heading text-3xl font-semibold text-brand-navy">Calendar</h1>
 
-      <div className={`${card} mt-4 p-3`}>
-        <div className="flex items-center justify-between">
-          {month > first ? (
-            <Link href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label="Previous month" className={arrow}>
-              <ChevronLeft className="h-4 w-4" />
-            </Link>
-          ) : (
-            <span className="h-9 w-9" />
-          )}
-          <h2 className="font-semibold text-brand-navy">{dayLabel(`${month}-01`, { month: "long", year: "numeric" })}</h2>
-          {month < last ? (
-            <Link href={`/calendar?month=${shiftMonth(month, 1)}`} aria-label="Next month" className={arrow}>
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          ) : (
-            <span className="h-9 w-9" />
-          )}
-        </div>
-
-        <div className="mt-3 grid grid-cols-7 text-center text-[11px] font-semibold text-[#8A94A0]" aria-hidden>
-          {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
-            <div key={d}>{d}</div>
-          ))}
-        </div>
-        {monthGrid(month).map((week, i) => (
-          <div key={i} className="grid grid-cols-7">
-            {week.map((date, j) => {
-              if (!date) return <div key={j} />;
-              const items = byDate.get(date) ?? [];
-              const kinds = Array.from(new Set(items.map((item) => item.kind)));
-              const cell = (
-                <>
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-[13.5px] ${
-                      date === today ? "bg-brand-navy font-semibold text-brand-cream" : "text-brand-navy"
-                    }`}
-                  >
-                    {Number(date.slice(8))}
-                  </span>
-                  <span className="mt-0.5 flex h-1.5 gap-0.5">
-                    {kinds.map((k) => (
-                      <span key={k} className={`h-1.5 w-1.5 rounded-full ${DOT[k]}`} />
-                    ))}
-                  </span>
-                </>
-              );
-              const box = "flex flex-col items-center py-1";
-              return items.length ? (
-                <a
-                  key={date}
-                  href={`#d-${date}`}
-                  aria-label={`${dayLabel(date, { month: "long", day: "numeric" })}: ${items.map((item) => item.title).join(", ")}`}
-                  className={`${box} rounded-lg hover:bg-[#F5F7F9]`}
-                >
-                  {cell}
-                </a>
-              ) : (
-                <div key={date} className={box}>
-                  {cell}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-
-        <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-[#F0F2F5] pt-2 text-[11.5px] text-[#5B7185]">
-          {LEGEND.map(([kind, label]) => (
-            <span key={kind} className="flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${DOT[kind]}`} />
-              {label}
-            </span>
-          ))}
-        </div>
+      <div className="mt-4">
+        <MonthCalendar
+          month={month}
+          first={first}
+          last={last}
+          today={today}
+          days={days}
+          legend={LEGEND.map(([kind, label]) => ({ dot: DOT[kind], label }))}
+          hrefFor={(shown) => `/calendar?month=${shown}`}
+        />
       </div>
 
       {events === null && (
@@ -163,7 +104,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: { m
             <h3 className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[#8A94A0]">
               {dayLabel(date, { weekday: "long", month: "short", day: "numeric" })}
             </h3>
-            <ul className={`${card} mt-1.5 overflow-hidden`}>
+            <ul className={`${calendarCard} mt-1.5 overflow-hidden`}>
               {items.map((item, i) => {
                 const row = (
                   <>

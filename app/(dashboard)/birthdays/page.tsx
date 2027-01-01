@@ -6,6 +6,9 @@ import { Download } from "lucide-react";
 import { actionButton, AdminActions } from "@/components/AdminActions";
 import { SearchBar } from "@/components/SearchBar";
 import { BirthdayAgenda } from "@/components/BirthdayAgenda";
+import { BirthdayCalendar } from "@/components/BirthdayCalendar";
+import { ViewToggle } from "@/components/ViewToggle";
+import { useCalendarView } from "@/hooks/useCalendarView";
 import { FilterPill } from "@/components/FilterPill";
 import { AddFilterMenu } from "@/components/AddFilterMenu";
 import { SuggestedFilters, type SuggestedFilter } from "@/components/SuggestedFilters";
@@ -91,6 +94,8 @@ export default function BirthdaysPage() {
   const gradeToRaw = searchParams.get("gradeTo");
   const gradeFrom = gradeFromRaw ? Number(gradeFromRaw) : undefined;
   const gradeTo = gradeToRaw ? Number(gradeToRaw) : undefined;
+
+  const view = useCalendarView(12, 12);
 
   const { data, isLoading } = usePeople({
     search,
@@ -336,8 +341,21 @@ export default function BirthdaysPage() {
         </div>
       </div>
 
+      <div className="mb-4">
+        <ViewToggle calendar={view.calendar} listHref={view.listHref} calendarHref={view.calendarHref} />
+      </div>
+
       {isLoading ? (
         <div className="py-[60px] text-center text-[14.5px] text-[#8A94A0]">Loading birthdays…</div>
+      ) : view.calendar ? (
+        <BirthdayCalendar
+          profiles={profiles}
+          month={view.month}
+          first={view.first}
+          last={view.last}
+          today={view.today}
+          hrefFor={view.monthHref}
+        />
       ) : (
         <BirthdayAgenda profiles={profiles} />
       )}
