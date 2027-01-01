@@ -31,7 +31,7 @@ const VOLUNTEER_BLOCKED_PATHS = new Set(["/people", "/households", "/birthdays"]
 // scoped to /training — everything else in the app (even the volunteer-
 // scoped "/" landing page and "/children") assumes at least directory
 // read access, which a learner doesn't have.
-const LEARNER_ALLOWED_PREFIXES = ["/training", "/login"];
+const LEARNER_ALLOWED_PREFIXES = ["/training", "/login", "/passkeys"];
 
 // Household self-update pages have their own cookie session
 // (lib/householdSession.ts) that NextAuth knows nothing about, so they're

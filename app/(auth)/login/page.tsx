@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PasskeyLoginButton } from "@/components/PasskeyLoginButton";
 import { signInWithGoogle } from "./actions";
 
 // Auth.js appends ?error=<code> to pages.error on failure — pointed at this
@@ -51,6 +52,8 @@ export default function LoginPage({
             Sign in with Google
           </button>
         </form>
+
+        <PasskeyLoginButton />
 
         <p className="mt-4 text-xs text-muted-foreground">
           Invited to training but don&apos;t use Google?{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { ContactText } from "@/components/ContactLinks";
 import { Button } from "@/components/ui/button";
 import { useProgressReport } from "@/hooks/useTraining";
 import { ResetProgressButton } from "@/components/training/ResetProgressButton";
@@ -82,7 +83,9 @@ export function ProgressReportSection({ courseId }: { courseId: string }) {
                     <tr key={r.profileId}>
                       <td className="py-2 pr-3">
                         <div className="font-medium">{r.displayName}</div>
-                        <div className="text-xs text-muted-foreground">{r.email}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {r.email && <ContactText kind="email" text={r.email} />}
+                        </div>
                       </td>
                       <td className="py-2 pr-3">
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[r.status]}`}>

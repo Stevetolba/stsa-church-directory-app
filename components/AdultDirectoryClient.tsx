@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { Download, Mail, Users } from "lucide-react";
+import { Download, Mail, Users, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { ContactActions, ContactText } from "@/components/ContactLinks";
 import { AdminActions } from "@/components/AdminActions";
 import { ComposeEmailDialog } from "@/components/ComposeEmailDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -176,15 +177,36 @@ export function AdultDirectoryClient({
               {members.map((m) => (
                 <tr key={m.id} className="border-b border-[#F0F2F5] last:border-0">
                   <td className="px-4 py-3 font-semibold text-brand-navy">
-                    {m.first_name} {m.last_name}
+                    <span className="flex items-center justify-between gap-2">
+                      {m.first_name} {m.last_name}
+                      <a
+                        href={`/api/profiles/${m.id}/vcard`}
+                        download
+                        aria-label={`Add ${m.first_name} ${m.last_name} to contacts`}
+                        title="Add to Contacts"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#CBD2D9] hover:bg-[#EEF2F6]"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" aria-hidden />
+                      </a>
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-[#5B7185]">{m.campuses.join(", ") || "—"}</td>
                   <td className="px-4 py-3 text-[#5B7185]">
-                    {m.email ? <a href={`mailto:${m.email}`} className="hover:underline">{m.email}</a> : "—"}
+                    {m.email ? (
+                      <span className="flex items-center justify-between gap-2">
+                        <ContactText kind="email" text={m.email} />
+                        <ContactActions kind="email" text={m.email} name={m.first_name} />
+                      </span>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-[#5B7185]">
                     {m.phone_number ? (
-                      <a href={`tel:${m.phone_number}`} className="hover:underline">{m.phone_number}</a>
+                      <span className="flex items-center justify-between gap-2">
+                        <ContactText kind="phone" text={m.phone_number} />
+                        <ContactActions kind="phone" text={m.phone_number} name={m.first_name} />
+                      </span>
                     ) : (
                       "—"
                     )}

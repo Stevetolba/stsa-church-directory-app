@@ -8,6 +8,7 @@ import { avatarTintForId, initialsOf } from "@/lib/avatar";
 import { householdCampuses } from "@/lib/household";
 import { StatusBadge } from "@/components/StatusBadge";
 import { CopyableField } from "@/components/CopyableField";
+import { ContactActions, ContactText } from "@/components/ContactLinks";
 import { HouseholdTypeBadge } from "@/components/HouseholdTypeBadge";
 
 // No mockup exists for this screen as a page (the mockup shows a household
@@ -62,7 +63,9 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
             {household.name}
           </h1>
           <p className="mt-1 text-[13.5px] text-[#B9C4CF]">
-            {[campus, household.address].filter(Boolean).join(" · ")}
+            {campus}
+            {campus && household.address && " · "}
+            {household.address && <ContactText kind="address" text={household.address} />}
           </p>
         </div>
 
@@ -75,12 +78,14 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
                     <CopyableField
                       icon={<Mail className="h-4 w-4 shrink-0 text-[#97A9B8]" />}
                       value={household.primary_email}
+                      kind="email"
                     />
                   )}
                   {household.primary_phone && (
                     <CopyableField
                       icon={<Phone className="h-4 w-4 shrink-0 text-[#97A9B8]" />}
                       value={household.primary_phone}
+                      kind="phone"
                     />
                   )}
                 </div>
@@ -95,7 +100,7 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
                 <CopyableField
                   icon={<MapPin className="h-4 w-4 shrink-0 text-[#97A9B8]" />}
                   value={household.address}
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(household.address)}`}
+                  kind="address"
                 />
               </Section>
               <div className="h-px bg-[#E4E8EC]" />
@@ -107,10 +112,9 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
               {members.map((member) => {
                 const tint = avatarTintForId(member.id);
                 return (
-                  <Link
+                  <div
                     key={member.id}
-                    href={`/people/${member.id}`}
-                    className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#F5F7F9]"
+                    className="relative flex flex-wrap items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#F5F7F9]"
                   >
                     <div
                       className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full font-heading text-[13px] font-semibold"
@@ -119,18 +123,29 @@ export default async function HouseholdDetailPage({ params }: { params: { id: st
                       {initialsOf(member.first_name, member.last_name)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-[14px] font-semibold text-brand-navy">
+                      <div className="flex flex-wrap items-center gap-x-2">
+                        <Link
+                          href={`/people/${member.id}`}
+                          className="truncate text-[14px] font-semibold text-brand-navy after:absolute after:inset-0"
+                        >
                           {member.first_name} {member.last_name}
-                        </span>
+                        </Link>
                         <HouseholdTypeBadge role={member.household_role} />
                         <StatusBadge status={member.status} />
                       </div>
-                      <div className="mt-0.5 truncate text-[12.5px] text-[#8A94A0]">
-                        {[member.email, member.phone_number].filter(Boolean).join(" · ")}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12.5px] text-[#8A94A0]">
+                        {member.email && <ContactText kind="email" text={member.email} className="truncate" />}
+                        {member.phone_number && <ContactText kind="phone" text={member.phone_number} />}
                       </div>
                     </div>
-                  </Link>
+                    {/* On a phone the buttons get their own line, so names aren't squeezed. */}
+                    <div className="flex w-full gap-1.5 pl-[54px] sm:w-auto sm:pl-0">
+                      {member.phone_number && (
+                        <ContactActions kind="phone" text={member.phone_number} name={member.first_name} />
+                      )}
+                      {member.email && <ContactActions kind="email" text={member.email} name={member.first_name} />}
+                    </div>
+                  </div>
                 );
               })}
             </div>

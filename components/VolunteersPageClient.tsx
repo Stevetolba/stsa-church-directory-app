@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp, Download, HeartHandshake, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { ContactActions, ContactText } from "@/components/ContactLinks";
 import { AdminActions } from "@/components/AdminActions";
 import { ClassAssignDialog } from "@/components/ClassAssignDialog";
 import { ComposeEmailDialog } from "@/components/ComposeEmailDialog";
@@ -374,8 +375,26 @@ export function VolunteersPageClient({
                       </div>
                     </td>
                   )}
-                  <td className="px-4 py-3 text-[#5B7185]">{v.email || "—"}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-[#5B7185]">{v.phone_number || "—"}</td>
+                  <td className="px-4 py-3 text-[#5B7185]">
+                    {v.email ? (
+                      <span className="flex items-center justify-between gap-2">
+                        <ContactText kind="email" text={v.email} />
+                        <ContactActions kind="email" text={v.email} name={v.first_name} />
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-[#5B7185]">
+                    {v.phone_number ? (
+                      <span className="flex items-center justify-between gap-2">
+                        <ContactText kind="phone" text={v.phone_number} />
+                        <ContactActions kind="phone" text={v.phone_number} name={v.first_name} />
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   {isAdmin && (
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1.5">

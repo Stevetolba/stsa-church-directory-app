@@ -1,6 +1,7 @@
 // ADR-0037: who the "Adult members" audience is, and the few fields shown.
 
 import { calculateAge } from "./age";
+import { uniqueEmails } from "./emailList";
 import { MAX_GRADE_VALUE, MIN_GRADE_VALUE } from "./grades";
 import { ministryKey } from "./ministryRules";
 import { FULL_ROSTER_PAGE_SIZE, searchProfiles } from "./subsplash";
@@ -41,15 +42,7 @@ export async function searchAdultMembers(filters: { search?: string; campus?: Ca
   return profiles.filter((p) => isAdultMember(p)).map(toAdultMember);
 }
 
-// One address each, ignoring case.
-export function uniqueEmails(emails: (string | undefined)[]): string[] {
-  const byKey = new Map<string, string>();
-  for (const email of emails) {
-    const key = email?.trim().toLowerCase();
-    if (key && !byKey.has(key)) byKey.set(key, email!.trim());
-  }
-  return Array.from(byKey.values());
-}
+export { uniqueEmails };
 
 // Email addresses of everyone serving on a team.
 export async function teamEmails(team: string): Promise<string[]> {
