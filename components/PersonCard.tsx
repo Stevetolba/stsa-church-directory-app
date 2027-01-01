@@ -4,6 +4,7 @@ import type { Profile } from "@/types/profile";
 import { AVATAR_TINTS, initialsOf } from "@/lib/avatar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { calculateAge } from "@/lib/age";
+import { campusesOf } from "@/lib/household";
 
 // Pixel values transcribed from design/README.md §Member card grid (the
 // mockup's "Member" naming became "People" in-app — see ADR-0008; this
@@ -26,7 +27,7 @@ function childGradeOrAge(profile: Profile): string | null {
 
 export function PersonCard({ profile, index }: { profile: Profile; index: number }) {
   const tint = AVATAR_TINTS[index % AVATAR_TINTS.length];
-  const householdCampus = [profile.household_name, profile.campus].filter(Boolean).join(" · ");
+  const householdCampus = [profile.household_name, campusesOf(profile).join(", ")].filter(Boolean).join(" · ");
   const gradeOrAge = childGradeOrAge(profile);
 
   return (

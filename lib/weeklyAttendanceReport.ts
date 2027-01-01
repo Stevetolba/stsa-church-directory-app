@@ -11,6 +11,7 @@ import { buildWeeklyAttendanceEmail } from "./attendanceReportEmail";
 import { getFromAddress, sendEmailBatch } from "./email";
 import { occurrenceDateInTz } from "./eventTime";
 import { campusGroupFor, listOccurrences, listSeries } from "./events";
+import { campusesOf } from "./household";
 import { deriveAccess } from "./access";
 import { loadMinistryLookup } from "./ministryAccess";
 import type { MinistryAccess } from "./ministryRules";
@@ -200,7 +201,7 @@ export function recipientsFor(
 ): Profile[] {
   const seen = new Set<string>();
   return profiles.filter((p) => {
-    if (p.campus !== campus || !p.email) return false;
+    if (!campusesOf(p).includes(campus) || !p.email) return false;
     if (p.directory_role !== "Team Lead") {
       if (!accessFor) return false;
       const access = deriveAccess({ hasAccess: !!p.directory_access, role: p.directory_role });
@@ -276,7 +277,7 @@ export async function runWeeklyAttendanceReports(
           profilesById,
           SUNDAY_SCHOOL_PRESETS_BY_CAMPUS[campus],
           week.sunday,
-          profiles.filter((p) => p.campus === campus && p.household_role === "child"),
+          profiles.filter((p) => campusesOf(p).includes(campus) && p.household_role === "child"),
           monthDates
         );
         const { subject, html } = buildWeeklyAttendanceEmail({

@@ -12,7 +12,7 @@ import { CopyableField } from "@/components/CopyableField";
 import { HouseholdTypeBadge } from "@/components/HouseholdTypeBadge";
 import { CareNotesEditor } from "@/components/CareNotesEditor";
 import { FollowUpSection } from "@/components/FollowUpSection";
-import { householdMemberType } from "@/lib/household";
+import { householdMemberType, campusesOf } from "@/lib/household";
 
 // No mockup exists for this screen — matches the card/typography treatment
 // established by the People list and Dashboard.
@@ -101,10 +101,10 @@ export default async function PersonDetailPage({ params }: { params: { id: strin
               </h1>
               <div className="mt-1.5 flex items-center gap-2">
                 <StatusBadge status={profile.status} />
-                {profile.campus && (
+                {campusesOf(profile).length > 0 && (
                   <span className="flex items-center gap-1 whitespace-nowrap rounded-full border border-[#CBD2D9] bg-white px-[11px] py-1 text-[12px] font-semibold text-[#5B7185]">
                     <MapPin className="h-3 w-3" />
-                    {profile.campus}
+                    {campusesOf(profile).join(", ")}
                   </span>
                 )}
               </div>

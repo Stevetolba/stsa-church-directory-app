@@ -22,6 +22,7 @@ import { EventCard } from "@/components/EventCard";
 import { avatarTintForId, initialsOf } from "@/lib/avatar";
 import { Skeleton } from "@/components/Skeleton";
 import type { Role } from "@/types/auth";
+import { campusesOf } from "@/lib/household";
 
 function firstNameOf(name: string | null | undefined): string {
   if (!name) return "there";
@@ -301,7 +302,7 @@ function TodaysBirthdaysSection({
       <div className="flex flex-col gap-2">
         {entries.map(({ profile, turningAge }) => {
           const tint = avatarTintForId(profile.id);
-          const householdCampus = [profile.household_name, profile.campus].filter(Boolean).join(" · ");
+          const householdCampus = [profile.household_name, campusesOf(profile).join(", ")].filter(Boolean).join(" · ");
           return (
             <Link
               key={profile.id}

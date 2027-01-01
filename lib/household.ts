@@ -1,4 +1,4 @@
-import type { Campus, HouseholdRole } from "@/types/profile";
+import type { Campus, HouseholdRole, Profile } from "@/types/profile";
 import type { Household, HouseholdAddress } from "@/types/household";
 
 // Coarser Adult/Child/Unknown grouping — guardian/parent/other all collapse
@@ -50,13 +50,20 @@ export function parseAddressString(address: string | undefined): HouseholdAddres
   return { street, city, state, postal_code };
 }
 
+// Every campus a person belongs to. Always read campus through this (not
+// Profile.campus, which is only the first) so dual-campus people aren't
+// shown or filtered as single-campus.
+export function campusesOf(profile: Pick<Profile, "campus" | "campuses">): Campus[] {
+  return profile.campuses ?? (profile.campus ? [profile.campus] : []);
+}
+
 // Households don't have their own campus field (neither in our data model
-// nor Subsplash's) — campus lives on each member's profile. This derives a
-// single representative campus for household-level display/filtering,
-// preferring whoever is responsible for the household.
-export function householdCampus(household: Household): Campus | undefined {
+// nor Subsplash's) — campus lives on each member's profile. This derives the
+// representative campuses for household-level display/filtering, preferring
+// whoever is responsible for the household.
+export function householdCampuses(household: Household): Campus[] {
   const representative =
     household.members?.find((m) => m.household_role === "guardian" || m.household_role === "parent") ??
     household.members?.[0];
-  return representative?.campus;
+  return representative ? campusesOf(representative) : [];
 }
