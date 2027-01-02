@@ -68,8 +68,10 @@ export function canAssignClass(manager: ClassManager, targetTeams: string[], spe
   return spec.low <= spec.high;
 }
 
+const CLASS_STATUSES: Profile["status"][] = ["Member", "Regular Attendee"];
+
 export function childInClass(child: Profile, spec: ClassSpec, asOf?: Date): boolean {
-  if (child.household_role !== "child" || child.status === "Former Attender") return false;
+  if (child.household_role !== "child" || !CLASS_STATUSES.includes(child.status)) return false;
   const campuses = child.campuses ?? (child.campus ? [child.campus] : []);
   if (!campuses.includes(spec.campus)) return false;
   // Age classes are Tim's Tots: once in Kindergarten a child belongs to their

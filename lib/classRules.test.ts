@@ -100,9 +100,15 @@ describe("childInClass", () => {
     expect(childInClass(child({ date_of_birth: "2021-03-01", academic_grade_value: 1 }), tots, asOf)).toBe(true);
   });
 
-  it("leaves out adults and former attenders", () => {
+  it("leaves out adults", () => {
     expect(childInClass(child({ household_role: "parent" }), arlington45, asOf)).toBe(false);
-    expect(childInClass(child({ status: "Former Attender" }), arlington45, asOf)).toBe(false);
+  });
+
+  it("takes Members and Regular Attendees only", () => {
+    expect(childInClass(child({ status: "Regular Attendee" }), arlington45, asOf)).toBe(true);
+    for (const status of ["Visitor", "Newcomer", "Former Attender"] as const) {
+      expect(childInClass(child({ status }), arlington45, asOf)).toBe(false);
+    }
   });
 
   it("lists each child once across overlapping classes", () => {
