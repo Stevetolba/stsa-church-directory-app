@@ -11,6 +11,14 @@
     {
       "path": "/api/cron/attendance-report",
       "schedule": "0 17 * * 3-6"
+    },
+    {
+      "path": "/api/cron/outreach-reminder",
+      "schedule": "0 16 * * 1"
+    },
+    {
+      "path": "/api/cron/outreach-reminder",
+      "schedule": "0 17 * * 1"
     }
   ]
 }

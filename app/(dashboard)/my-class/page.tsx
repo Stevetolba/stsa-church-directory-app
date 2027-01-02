@@ -8,6 +8,7 @@ import { recordAccessEvent } from "@/lib/accessLog";
 import { upcomingBirthdayNote } from "@/lib/upcomingBirthday";
 import { SundayDots } from "@/components/SundayDots";
 import { EmptyState } from "@/components/EmptyState";
+import { OutreachReminderToggle } from "@/components/OutreachReminderToggle";
 
 // ADR-0042: a volunteer's own class. Without one, "/" keeps its usual view.
 export default async function MyClassPage() {
@@ -50,6 +51,8 @@ export default async function MyClassPage() {
           <span className="font-semibold">{waiting}</span> not contacted in 30 days.
         </Link>
       )}
+
+      {process.env.VAPID_PUBLIC_KEY && <OutreachReminderToggle publicKey={process.env.VAPID_PUBLIC_KEY} />}
 
       {kids.length === 0 ? (
         <div className="mt-6">

@@ -607,3 +607,20 @@ export const passkeys = pgTable(
   },
   (t) => ({ emailIdx: index("passkeys_email_idx").on(t.email) })
 );
+
+// ADR-0046: a browser that asked for the Monday outreach reminder. Deleted
+// when the person turns it off or the push service says it's gone.
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    endpoint: text("endpoint").primaryKey(),
+    profileId: text("profile_id").notNull(),
+    email: text("email").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    // The Monday last reminded, so a repeated cron run doesn't notify twice.
+    lastSentOn: date("last_sent_on"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ profileIdx: index("push_subscriptions_profile_idx").on(t.profileId) })
+);
