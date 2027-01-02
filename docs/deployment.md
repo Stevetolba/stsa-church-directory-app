@@ -119,3 +119,13 @@ System Settings → Notifications.
 Run `npm run db:migrate` against the production database to create the
 `passkeys` table (`drizzle/0020_passkeys.sql`). Until then, Face ID / Touch ID
 setup and sign-in don't work; other sign-in methods are unaffected.
+
+## Monday outreach reminder (ADR-0046)
+
+1. Run `npm run db:migrate` against the production database to create the
+   `push_subscriptions` table (`drizzle/0021_push_subscriptions.sql`).
+2. Generate keys once with `npx web-push generate-vapid-keys`, and set
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`
+   (a `mailto:` address) in Vercel. `CRON_SECRET` must be set too.
+3. Redeploy. Volunteers with a class turn the reminder on from My Class or
+   Outreach. On iPhone the app has to be on the Home Screen first.

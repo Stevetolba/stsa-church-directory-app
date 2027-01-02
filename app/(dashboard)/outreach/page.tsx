@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { loadMyClass, type ClassKid } from "@/lib/myClass";
 import { recordAccessEvent } from "@/lib/accessLog";
 import { EmptyState } from "@/components/EmptyState";
+import { OutreachReminderToggle } from "@/components/OutreachReminderToggle";
 
 const card = "rounded-[14px] border border-[#CBD2D9] bg-white";
 
@@ -57,6 +58,8 @@ export default async function OutreachPage({ searchParams }: { searchParams: { v
           <span className="text-[28px] font-semibold">{waiting.length}</span> of {mine.kids.length}
         </div>
       </div>
+
+      {process.env.VAPID_PUBLIC_KEY && <OutreachReminderToggle publicKey={process.env.VAPID_PUBLIC_KEY} />}
 
       {grades.length > 1 && (
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
