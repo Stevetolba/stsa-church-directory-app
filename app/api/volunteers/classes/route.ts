@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { recordAccessEvent } from "@/lib/accessLog";
 import { addClassAssignment, listClassAssignments } from "@/lib/classAssignments";
 import { getClassManager } from "@/lib/classManager";
-import { canAssignClass, childrenInClasses, classLabel } from "@/lib/classRules";
+import { canAssignClass, childrenInClasses, classLabel, onSundaySchoolTeam } from "@/lib/classRules";
 import { FULL_ROSTER_PAGE_SIZE, getProfile, searchProfiles } from "@/lib/subsplash";
 import { classAssignmentSchema } from "@/lib/validation/classAssignment";
 import type { ClassListResponse } from "@/types/volunteer";
@@ -56,6 +56,9 @@ export async function POST(request: NextRequest) {
   const target = await getProfile(profileId);
   if (!target || !(target.teams?.length || target.ministry_roles?.length)) {
     return NextResponse.json({ error: "That person isn't on the volunteer roster." }, { status: 404 });
+  }
+  if (!onSundaySchoolTeam(target.teams ?? [])) {
+    return NextResponse.json({ error: "Only Sunday School team members can be given a class." }, { status: 403 });
   }
   if (!canAssignClass(manager, target.teams ?? [], spec)) {
     return NextResponse.json({ error: "Your ministry can't assign that class." }, { status: 403 });

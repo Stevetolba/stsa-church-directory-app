@@ -18,7 +18,7 @@ import {
   type NewMemberRole,
 } from "@/lib/householdUpdateLogic";
 import { autoApplySubmittedRequest, getOrCreateOpenRequest, getOpenRequest, listChanges, replaceSubjectChanges, submitRequest } from "@/lib/householdUpdates";
-import { getHouseholdLive } from "@/lib/subsplash";
+import { getHousehold } from "@/lib/subsplash";
 import { householdMemberType } from "@/lib/household";
 import { CHURCH_NAME } from "@/lib/trainingEmail";
 import { sendEmail } from "@/lib/email";
@@ -159,7 +159,7 @@ export async function saveMemberAction(
 ): Promise<SaveResult> {
   const s = needSession();
   // The household id comes from the session; the profile must be a member of it.
-  const household = await getHouseholdLive(s.householdId);
+  const household = await getHousehold(s.householdId);
   const live = household?.members?.find((m) => m.id === profileId) ?? null;
   if (!live) return { ok: false, errors: { form: "That person isn't part of your household." } };
 
@@ -188,7 +188,7 @@ export async function saveAddressAction(input: {
   postal_code: string;
 }): Promise<SaveResult> {
   const s = needSession();
-  const household = await getHouseholdLive(s.householdId);
+  const household = await getHousehold(s.householdId);
   if (!household) return { ok: false, errors: { form: "We couldn't find your household." } };
   const { changes, errors } = buildAddressChanges(household.address_parts ?? {}, input);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -215,7 +215,7 @@ export async function saveNewMemberAction(
   const s = needSession();
   const { changes, errors } = buildNewMemberChanges(input);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  const request = await openRequestFor(s, async () => (await getHouseholdLive(s.householdId))?.name ?? null);
+  const request = await openRequestFor(s, async () => (await getHousehold(s.householdId))?.name ?? null);
 
   let subjectKey = key;
   const existing = await listChanges(request.id);
